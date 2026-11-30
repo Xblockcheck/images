@@ -547,7 +547,7 @@ function renderCreator(id) {
       (mom.last7 ? ' ・ 直近7日で <strong>' + mom.last7 + '</strong> 本投稿' : '') + '</p>' +
       '<a class="btn btn-primary creator-watch pressable" href="' + esc(watchUrl) + '" target="_blank" rel="noopener">フル動画を見る</a>' +
       (isSales ? '<p class="creator-pr">PR：この先はクリエイターの販売ページで続きが見られます</p>' : '') +
-      '<button type="button" class="btn btn-ghost creator-share pressable" data-share="' + esc(c.name + 'の動画まとめ | uravid') + '" data-url="' + esc(watchUrl) + '">Xでシェア</button>' +
+      '<button type="button" class="btn btn-ghost creator-share pressable" data-share="' + esc(c.name + 'の動画まとめ | uravid') + '" data-url="https://uravid.com/">Xでシェア</button>' +
       sortBarHtml(mode, true) +
       gridHtml(vids, mode === 'popular', 'plain')
     );
@@ -953,7 +953,7 @@ $('#detail-share').addEventListener('click', () => {
   const v = state.videos.find(x => x.id === currentDetailId);
   if (!v) return;
   const url = 'https://x.com/intent/tweet?text=' + encodeURIComponent(v.title + ' | uravid') +
-    '&url=' + encodeURIComponent(v.sourceUrl || 'https://uravid.com/');
+    '&url=' + encodeURIComponent('https://uravid.com/');
   window.open(url, '_blank', 'noopener');
 });
 
@@ -1164,7 +1164,7 @@ reelsTrack.addEventListener('click', e => {
     const sv = state.videos.find(x => x.id === shBtn.dataset.rshare);
     if (sv) {
       window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(sv.title + ' | uravid') +
-        '&url=' + encodeURIComponent(sv.sourceUrl || 'https://uravid.com/'), '_blank', 'noopener');
+        '&url=' + encodeURIComponent('https://uravid.com/'), '_blank', 'noopener');
     }
     return;
   }
