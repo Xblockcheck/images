@@ -481,18 +481,23 @@ function startPreview(card) {
   vid.playsInline = true;
   vid.setAttribute('playsinline', '');
   vid.autoplay = true;
+  vid.preload = 'auto';
   wrap.appendChild(vid);
   const chip = document.createElement('span');
   chip.className = 'preview-chip';
   chip.textContent = 'プレビュー';
   wrap.appendChild(chip);
   wrap.classList.add('previewing');
-  let hops = 0;
+  // 飛ばし再生: 4秒ごとに再生位置を約22%先へジャンプする。
+  // シーク中・読み込み不足のタイミングではジャンプを見送り、カクつきを防ぐ
   const timer = setInterval(() => {
-    if (!vid.duration || isNaN(vid.duration) || vid.duration < 20) return;
-    hops += 1;
-    try { vid.currentTime = vid.duration * ((hops * 0.18) % 0.85); } catch (e) { /* seek失敗は無視 */ }
-  }, 2400);
+    if (!vid.duration || isNaN(vid.duration) || vid.duration < 30) return;
+    if (vid.seeking || vid.readyState < 2) return;
+    const d = vid.duration;
+    let next = vid.currentTime + d * 0.22;
+    if (next > d * 0.92) next = d * 0.06;
+    try { vid.currentTime = next; } catch (e) { /* seek失敗は無視 */ }
+  }, 4000);
   vid.play().catch(() => {});
   preview = { wrap, vid, timer, cardId: id };
   previewObserver.observe(wrap);
