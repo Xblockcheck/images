@@ -475,6 +475,7 @@ function startPreview(card) {
   stopPreview();
   const vid = document.createElement('video');
   vid.className = 'card-preview-video';
+  vid.referrerPolicy = 'no-referrer'; // X CDNはReferer付きだと403を返すため必須
   vid.src = v.previewUrl || v.videoUrl;
   vid.muted = true;
   vid.loop = true;
@@ -522,6 +523,12 @@ function fillDetail(v) {
     vid.hidden = false;
     vid.poster = v.thumb;
     if (vid.getAttribute('src') !== v.videoUrl) vid.src = v.videoUrl;
+    // 高画質版が読めない場合は軽量版に自動で切り替える
+    vid.onerror = () => {
+      if (vid.getAttribute('src') && v.previewUrl && vid.src.indexOf(v.previewUrl) === -1) {
+        vid.src = v.previewUrl;
+      }
+    };
   } else {
     vid.pause();
     vid.removeAttribute('src');
@@ -659,7 +666,7 @@ function reelSlide(v) {
       '<p class="reel-pr">PR: アフィリエイトリンクです</p>'
     : '';
   return '<section class="reel-slide">' +
-    '<video class="reel-video" playsinline loop preload="none" poster="' + esc(v.thumb) + '" data-src="' + esc(v.videoUrl || v.previewUrl || '') + '"></video>' +
+    '<video class="reel-video" playsinline loop preload="none" referrerpolicy="no-referrer" poster="' + esc(v.thumb) + '" data-src="' + esc(v.videoUrl || v.previewUrl || '') + '"></video>' +
     '<div class="reel-grad"></div>' +
     '<div class="reel-info">' +
       '<a class="reel-creator" href="#/creator/' + esc(c.id) + '">' +
@@ -696,9 +703,11 @@ function openReels() {
       if (en.intersectionRatio >= 0.6) {
         if (!vd.src && vd.dataset.src) vd.src = vd.dataset.src;
         vd.muted = reelsMuted;
-        vd.play().catch(() => {});
+        // タップで止めた動画は、画面内にある間は自動で再開しない
+        if (en.target.dataset.userPaused !== '1') vd.play().catch(() => {});
       } else {
         vd.pause();
+        delete en.target.dataset.userPaused;
       }
     }
   }, { root: reelsTrack, threshold: [0, 0.6, 1] });
@@ -721,7 +730,35 @@ $('#reels-sound').addEventListener('click', () => {
   reelsTrack.querySelectorAll('video').forEach(vd => { vd.muted = reelsMuted; });
   updateSoundBtn();
 });
+const REEL_PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+const REEL_PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+
+function flashReelIcon(slide, playing) {
+  const old = slide.querySelector('.reel-tap-flash');
+  if (old) old.remove();
+  const el = document.createElement('span');
+  el.className = 'reel-tap-flash';
+  el.innerHTML = playing ? REEL_PLAY_SVG : REEL_PAUSE_SVG;
+  slide.appendChild(el);
+  setTimeout(() => el.remove(), 550);
+}
+
 reelsTrack.addEventListener('click', e => {
+  // 動画そのもののタップで再生/停止を切り替える
+  const vd = e.target.closest('.reel-video');
+  if (vd) {
+    const slide = vd.closest('.reel-slide');
+    if (vd.paused) {
+      delete slide.dataset.userPaused;
+      vd.play().catch(() => {});
+      flashReelIcon(slide, true);
+    } else {
+      slide.dataset.userPaused = '1';
+      vd.pause();
+      flashReelIcon(slide, false);
+    }
+    return;
+  }
   const favBtn = e.target.closest('[data-fav]');
   if (favBtn) {
     const now = toggleFav(favBtn.dataset.fav);
