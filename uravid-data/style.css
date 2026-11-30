@@ -966,3 +966,25 @@ button.tab { appearance: none; -webkit-appearance: none; border: 0; background: 
 .reels-btn svg { width: 20px; height: 20px; }
 .reels-close { left: 0.8rem; }
 .reels-sound { right: 0.8rem; }
+.reel-tap-flash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: reelFlash 0.55s ease both;
+  z-index: 3;
+}
+.reel-tap-flash svg { width: 34px; height: 34px; }
+@keyframes reelFlash {
+  from { opacity: 0.95; transform: translate(-50%, -50%) scale(0.8); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+}
