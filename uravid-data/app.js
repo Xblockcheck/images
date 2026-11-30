@@ -201,13 +201,19 @@ function videoCard(v, rank, variant) {
   const rankHtml = rank != null
     ? '<span class="rank-badge' + (rank <= 3 ? ' rank-' + rank : '') + '">' + rank + '</span>'
     : '';
-  // 縦動画は縦長のまま大きく、横動画は横幅いっぱいのワイドカードにする（FAPXX式・人気表示用）
-  // 'plain' は従来どおりの均一2列カード。'np' は新着用（均一2列＋縦動画だけ縦長）
+  // 人気表示（横スクロール行・人気ページ）では縦動画も横動画と同じ枠サイズにそろえ、
+  // 縦サムネイルはぼかし背景の上に全体表示する（FAPXXランキング式）。詳細では縦のまま
+  // 'plain' は従来どおりの均一2列カード。'np' は新着用（均一2列＋縦動画だけ縦長で2本ずつ）
+  const portrait = isPortrait(v);
+  const fit = portrait && variant !== 'plain' && variant !== 'np';
   const cls = 'card pressable' +
     (variant === 'plain' ? ' card-plain'
-      : variant === 'np' ? ' card-plain' + (isPortrait(v) ? ' card-portrait' : '')
-      : (isPortrait(v) ? ' card-portrait' : ' card-wide')) +
+      : variant === 'np' ? ' card-plain' + (portrait ? ' card-portrait' : '')
+      : fit ? ' card-fit' : ' card-wide') +
     (variant === 'h' ? ' hcard' : '');
+  const bgHtml = fit
+    ? '<img class="card-thumb-bg" src="' + esc(v.thumb) + '" alt="" aria-hidden="true" loading="lazy">'
+    : '';
   const statsHtml = (variant === 'plain' || variant === 'np') ? '' :
     '<div class="card-stats">' +
       '<span class="cs">' + STAT_HEART_SVG + '<span>' + fmtViews(v.likes || 0) + '</span></span>' +
@@ -216,6 +222,7 @@ function videoCard(v, rank, variant) {
   return (
     '<article class="' + cls + '" data-video-id="' + esc(v.id) + '" tabindex="0" role="button" aria-label="' + esc(v.title) + '">' +
       '<div class="card-thumb-wrap">' +
+        bgHtml +
         '<img class="card-thumb" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
         rankHtml +
         '<span class="duration-badge">' + fmtDuration(v.duration) + '</span>' +
