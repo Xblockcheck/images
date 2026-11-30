@@ -1149,3 +1149,20 @@ button.tab {
   border-color: var(--accent);
   color: #fff;
 }
+
+/* ---------- リール: サムネイル被せ（黒画面防止） ---------- */
+.reel-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.reel-poster.fill { object-fit: cover; }
+.reel-poster.hide { opacity: 0; }
+.reel-grad { z-index: 2; }
+.reel-info { z-index: 3; }
+.reel-actions { z-index: 3; }
