@@ -217,7 +217,7 @@ function videoCard(v, rank, variant) {
       : fit ? ' card-fit' : ' card-wide') +
     (variant === 'h' ? ' hcard' : '');
   const bgHtml = (fit || fitCell)
-    ? '<img class="card-thumb-bg" src="' + esc(v.thumb) + '" alt="" aria-hidden="true" loading="lazy">'
+    ? '<img class="card-thumb-bg" decoding="async" src="' + esc(v.thumb) + '" alt="" aria-hidden="true" loading="lazy">'
     : '';
   const statsHtml = (variant === 'plain' || variant === 'np' || variant === 'new') ? '' :
     '<div class="card-stats">' +
@@ -228,7 +228,7 @@ function videoCard(v, rank, variant) {
     '<article class="' + cls + '" data-video-id="' + esc(v.id) + '" tabindex="0" role="button" aria-label="' + esc(v.title) + '">' +
       '<div class="card-thumb-wrap">' +
         bgHtml +
-        '<img class="card-thumb" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
+        '<img class="card-thumb" decoding="async" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
         rankHtml +
         '<span class="duration-badge">' + fmtDuration(v.duration) + '</span>' +
         statsHtml +
@@ -236,7 +236,7 @@ function videoCard(v, rank, variant) {
       '<div class="card-body">' +
         '<h3 class="card-title">' + esc(v.title) + '</h3>' +
         '<div class="card-meta">' +
-          '<img class="avatar-sm" src="' + esc(c.avatar) + '" alt="">' +
+          '<img class="avatar-sm" decoding="async" src="' + esc(c.avatar) + '" alt="">' +
           '<span class="card-creator">' + esc(c.name) + '</span>' +
           '<span class="card-views">' + fmtViews(v.views) + '回</span>' +
         '</div>' +
@@ -249,7 +249,7 @@ function miniCard(v) {
   return (
     '<article class="mini-card pressable" data-video-id="' + esc(v.id) + '" tabindex="0" role="button" aria-label="' + esc(v.title) + '">' +
       '<div class="mini-thumb-wrap">' +
-        '<img class="mini-thumb" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
+        '<img class="mini-thumb" decoding="async" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
         '<span class="mini-play">' + PLAY_SVG + '</span>' +
         '<span class="mini-likes">' + HEART_SVG + fmtViews(v.likes || 0) + '</span>' +
       '</div>' +
@@ -260,8 +260,48 @@ function miniCard(v) {
 
 function gridHtml(videos, withRank, variant) {
   if (!videos.length) return '<p class="empty">動画がまだありません。</p>';
+  lastGridArgs = { videos, withRank, variant };
+  const first = videos.slice(0, GRID_PAGE);
+  const more = videos.length > GRID_PAGE;
   return '<div class="grid">' +
-    videos.map((v, i) => videoCard(v, withRank ? i + 1 : null, variant)).join('') + '</div>';
+    first.map((v, i) => videoCard(v, withRank ? i + 1 : null, variant)).join('') + '</div>' +
+    (more ? '<div id="grid-sentinel" aria-hidden="true"></div>' : '');
+}
+
+/* 長いグリッドは48件ずつ追加描画して初期表示とスクロールを軽くする */
+const GRID_PAGE = 48;
+let lastGridArgs = null;
+let gridPager = null;
+const gridObserver = new IntersectionObserver(entries => {
+  if (entries.some(e => e.isIntersecting)) appendGridPage();
+}, { rootMargin: '800px 0px' });
+
+function setupGridPager() {
+  const sentinel = document.getElementById('grid-sentinel');
+  if (!sentinel || !lastGridArgs) { gridPager = null; return; }
+  const gridEl = sentinel.previousElementSibling;
+  if (!gridEl) { gridPager = null; return; }
+  gridPager = { ...lastGridArgs, gridEl, sentinel, idx: GRID_PAGE };
+  gridObserver.observe(sentinel);
+}
+
+function appendGridPage() {
+  const p = gridPager;
+  if (!p) return;
+  if (!document.contains(p.gridEl)) { gridPager = null; return; }
+  const next = p.videos.slice(p.idx, p.idx + GRID_PAGE);
+  if (!next.length) { cleanupGridPager(); return; }
+  p.gridEl.insertAdjacentHTML('beforeend',
+    next.map((v, i) => videoCard(v, p.withRank ? p.idx + i + 1 : null, p.variant)).join(''));
+  p.idx += next.length;
+  if (p.idx >= p.videos.length) cleanupGridPager();
+}
+
+function cleanupGridPager() {
+  if (!gridPager) return;
+  gridObserver.unobserve(gridPager.sentinel);
+  gridPager.sentinel.remove();
+  gridPager = null;
 }
 
 // 縦動画が2列グリッドで孤立しないよう、順番を少し入れ替えて縦動画を2本ずつ並べる
@@ -284,6 +324,7 @@ const view = $('#view');
 
 function setView(html) {
   view.innerHTML = html;
+  setupGridPager();
   view.classList.remove('view-enter');
   void view.offsetWidth;
   view.classList.add('view-enter');
