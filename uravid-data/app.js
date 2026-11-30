@@ -855,6 +855,7 @@ function reelSlide(v) {
     : '';
   return '<section class="reel-slide">' +
     '<video class="reel-video' + (isPortrait(v) ? ' fill' : '') + '" playsinline loop preload="none" referrerpolicy="no-referrer" poster="' + esc(v.thumb) + '" data-src="' + esc(v.previewUrl || v.videoUrl || '') + '"></video>' +
+    '<img class="reel-poster' + (isPortrait(v) ? ' fill' : '') + '" src="' + esc(v.thumb) + '" alt="" aria-hidden="true">' +
     '<div class="reel-grad"></div>' +
     '<div class="reel-info">' +
       '<a class="reel-creator" href="#/creator/' + esc(c.id) + '">' +
@@ -932,6 +933,8 @@ function openReels() {
         if (reelActive >= 0 && Math.abs(idx - reelActive) > 2 && vd.src) {
           vd.removeAttribute('src');
           vd.load();
+          const pimg = en.target.querySelector('.reel-poster');
+          if (pimg) pimg.classList.remove('hide');
         }
       }
     }
@@ -1100,3 +1103,19 @@ reelsTrack.addEventListener('touchend', () => {
   reelPullStart = null;
   reelPullDist = 0;
 });
+
+/* ---------- リール: サムネイルを動画の初回フレームまで被せて黒画面を防ぐ ---------- */
+reelsTrack.addEventListener('playing', e => {
+  const vd = e.target;
+  if (!vd.classList || !vd.classList.contains('reel-video')) return;
+  const slide = vd.closest('.reel-slide');
+  const img = slide && slide.querySelector('.reel-poster');
+  if (img) img.classList.add('hide');
+}, true);
+reelsTrack.addEventListener('waiting', e => {
+  const vd = e.target;
+  if (!vd.classList || !vd.classList.contains('reel-video')) return;
+  const slide = vd.closest('.reel-slide');
+  const img = slide && slide.querySelector('.reel-poster');
+  if (img) img.classList.remove('hide');
+}, true);
