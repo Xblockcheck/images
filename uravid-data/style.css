@@ -32,7 +32,7 @@
 /* ---------- ベース ---------- */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-html { scroll-behavior: smooth; touch-action: manipulation; }
+html { scroll-behavior: smooth; touch-action: manipulation; overscroll-behavior-y: none; }
 
 body {
   margin: 0;
@@ -1126,3 +1126,26 @@ button.tab {
 /* ---------- 長いグリッドの描画を軽くする（画面外カードの描画スキップ） ---------- */
 .grid .card { content-visibility: auto; contain-intrinsic-size: auto 240px; }
 #grid-sentinel { height: 1px; }
+
+/* ---------- 引っ張ってランダム: インジケーター ---------- */
+#pull-indicator {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  transform: translate(-50%, -90px);
+  z-index: 400;
+  background: rgba(20, 20, 28, 0.92);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+#pull-indicator.ready {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
