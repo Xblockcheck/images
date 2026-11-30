@@ -440,38 +440,48 @@ $('#search-form').addEventListener('submit', e => {
   if (q) location.hash = '#/search/' + encodeURIComponent(q);
 });
 
-/* ---------- 一覧プレビュー（MissAV式: サムネイルをタップでその場で飛ばし再生） ---------- */
-let preview = null; // { wrap, vid, timer, cardId }
+/* ---------- 一覧プレビュー（MissAV式: サムネイルをタップでその場で飛ばし再生・複数同時可） ---------- */
+const previews = new Map(); // videoId -> { wrap, vid, timer }
+const MAX_PREVIEWS = 4; // 同時プレビューの上限（重くならないための制限）
+
+function stopPreviewById(id) {
+  const p = previews.get(id);
+  if (!p) return;
+  clearInterval(p.timer);
+  previewObserver.unobserve(p.wrap);
+  p.vid.pause();
+  p.vid.removeAttribute('src');
+  p.vid.load();
+  p.vid.remove();
+  const chip = p.wrap.querySelector('.preview-chip');
+  if (chip) chip.remove();
+  p.wrap.classList.remove('previewing');
+  previews.delete(id);
+}
 
 function stopPreview() {
-  if (!preview) return;
-  clearInterval(preview.timer);
-  previewObserver.unobserve(preview.wrap);
-  preview.vid.pause();
-  preview.vid.removeAttribute('src');
-  preview.vid.load();
-  preview.vid.remove();
-  const chip = preview.wrap.querySelector('.preview-chip');
-  if (chip) chip.remove();
-  preview.wrap.classList.remove('previewing');
-  preview = null;
+  for (const id of [...previews.keys()]) stopPreviewById(id);
 }
 
 const previewObserver = new IntersectionObserver(entries => {
-  if (!preview) return;
   for (const en of entries) {
-    if (en.target === preview.wrap && !en.isIntersecting) stopPreview();
+    if (en.isIntersecting) continue;
+    const card = en.target.closest('[data-video-id]');
+    if (card) stopPreviewById(card.dataset.videoId);
   }
 }, { threshold: 0.15 });
 
 function startPreview(card) {
   const id = card.dataset.videoId;
-  if (preview && preview.cardId === id) { stopPreview(); return; }
+  if (previews.has(id)) { stopPreviewById(id); return; }
   const v = state.videos.find(x => x.id === id);
   if (!v || !(v.previewUrl || v.videoUrl)) return;
   const wrap = card.querySelector('.card-thumb-wrap');
   if (!wrap) return;
-  stopPreview();
+  // 上限を超えたら一番古いプレビューから止める
+  while (previews.size >= MAX_PREVIEWS) {
+    stopPreviewById(previews.keys().next().value);
+  }
   const vid = document.createElement('video');
   vid.className = 'card-preview-video';
   vid.referrerPolicy = 'no-referrer'; // X CDNはReferer付きだと403を返すため必須
@@ -499,7 +509,7 @@ function startPreview(card) {
     try { vid.currentTime = next; } catch (e) { /* seek失敗は無視 */ }
   }, 4000);
   vid.play().catch(() => {});
-  preview = { wrap, vid, timer, cardId: id };
+  previews.set(id, { wrap, vid, timer });
   previewObserver.observe(wrap);
 }
 
