@@ -1,0 +1,587 @@
+/* ============================================================
+   uravid - app.js
+   データ駆動SPA / 年齢確認(cookie) / お気に入り(localStorage)
+   並び替え（人気・新着・いいね）/ ハッシュタグ / 検索
+   ============================================================ */
+'use strict';
+
+/* ---------- Cookie ユーティリティ ---------- */
+const Cookie = {
+  get(name) {
+    const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : null;
+  },
+  set(name, value, days) {
+    const maxAge = days * 24 * 60 * 60;
+    document.cookie =
+      name + '=' + encodeURIComponent(value) +
+      '; max-age=' + maxAge + '; path=/; SameSite=Lax';
+  },
+};
+
+const AGE_COOKIE = 'uravid_age_verified';
+const FAV_KEY = 'uravid_favorites';
+
+/* ---------- 汎用ユーティリティ ---------- */
+const $ = (sel, el) => (el || document).querySelector(sel);
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function fmtDuration(sec) {
+  sec = sec || 0;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+function fmtViews(n) {
+  n = n || 0;
+  if (n >= 10000) {
+    const v = n / 10000;
+    return (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + '万';
+  }
+  return n.toLocaleString('ja-JP');
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+}
+
+function fmtRelative(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const min = Math.floor(diff / 60000);
+  if (min < 60) return Math.max(min, 1) + '分前';
+  const hour = Math.floor(min / 60);
+  if (hour < 24) return hour + '時間前';
+  const day = Math.floor(hour / 24);
+  if (day < 7) return day + '日前';
+  if (day < 30) return Math.floor(day / 7) + '週間前';
+  if (day < 365) return Math.floor(day / 30) + 'か月前';
+  return Math.floor(day / 365) + '年前';
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ---------- トースト ---------- */
+let toastTimer = null;
+function showToast(msg, isError) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.toggle('error', !!isError);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- カウントアップ ---------- */
+function countUp(el, target, formatter) {
+  if (!el) return;
+  const dur = 900;
+  const start = performance.now();
+  function frame(now) {
+    const p = Math.min((now - start) / dur, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const val = Math.round(target * eased);
+    el.textContent = formatter ? formatter(val) : val.toLocaleString('ja-JP');
+    if (p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- お気に入り（localStorage） ---------- */
+let favorites = [];
+try { favorites = JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch (e) { favorites = []; }
+if (!Array.isArray(favorites)) favorites = [];
+
+function isFav(id) { return favorites.includes(id); }
+function saveFavs() {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(favorites)); } catch (e) { /* 保存不可でも動作継続 */ }
+}
+function toggleFav(id) {
+  if (isFav(id)) {
+    favorites = favorites.filter(x => x !== id);
+    saveFavs();
+    return false;
+  }
+  favorites.unshift(id);
+  saveFavs();
+  return true;
+}
+
+/* ---------- データ ---------- */
+const state = { creators: [], videos: [], loaded: false };
+const creatorById = id => state.creators.find(c => c.id === id);
+
+async function loadData() {
+  const [creators, videos] = await Promise.all([
+    fetch('data/creators.json').then(r => r.json()),
+    fetch('data/videos.json').then(r => r.json()),
+    sleep(550),
+  ]);
+  state.creators = creators;
+  state.videos = videos;
+  state.loaded = true;
+  countUp($('#stat-videos'), videos.length);
+  countUp($('#stat-creators'), creators.length);
+}
+
+/* ---------- スケルトン ---------- */
+function skeletonCards(n) {
+  let html = '<div class="grid" aria-hidden="true">';
+  for (let i = 0; i < n; i++) {
+    html += '<div><div class="skeleton skel-thumb"></div>' +
+      '<div class="skeleton skel-line"></div>' +
+      '<div class="skeleton skel-line short"></div></div>';
+  }
+  return html + '</div>';
+}
+function skeletonCreators(n) {
+  let html = '<div aria-hidden="true">';
+  for (let i = 0; i < n; i++) {
+    html += '<div class="skel-row"><div class="skeleton skel-circle"></div>' +
+      '<div style="flex:1"><div class="skeleton skel-line"></div>' +
+      '<div class="skeleton skel-line short"></div></div></div>';
+  }
+  return html + '</div>';
+}
+
+/* ---------- 並び替え ---------- */
+function sortVideos(list, mode) {
+  const arr = [...list];
+  if (mode === 'new') arr.sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt));
+  else if (mode === 'likes') arr.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+  else arr.sort((a, b) => (b.views || 0) - (a.views || 0)); // popular
+  return arr;
+}
+let sortMode = 'popular';
+let rerenderCurrent = null;
+
+function sortBarHtml() {
+  const btn = (mode, label) =>
+    '<button type="button" class="sort-btn pressable' + (sortMode === mode ? ' active' : '') +
+    '" data-sort="' + mode + '">' + label + '</button>';
+  return '<div class="sortbar">' + btn('popular', '人気順') + btn('new', '新着順') + btn('likes', 'いいね順') + '</div>';
+}
+
+/* ---------- カード描画 ---------- */
+const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.9 3 10.2 3 7.2 5.2 5 8 5c1.7 0 3.2.8 4 2.1C12.8 5.8 14.3 5 16 5c2.8 0 5 2.2 5 5.2 0 3.7-3.4 6.8-9 10.5z"/></svg>';
+const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+
+function videoCard(v, rank) {
+  const c = creatorById(v.creatorId) || { name: '', avatar: '' };
+  const rankHtml = rank != null
+    ? '<span class="rank-badge' + (rank <= 3 ? ' rank-' + rank : '') + '">' + rank + '</span>'
+    : '';
+  return (
+    '<article class="card pressable" data-video-id="' + esc(v.id) + '" tabindex="0" role="button" aria-label="' + esc(v.title) + '">' +
+      '<div class="card-thumb-wrap">' +
+        '<img class="card-thumb" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
+        rankHtml +
+        '<span class="duration-badge">' + fmtDuration(v.duration) + '</span>' +
+      '</div>' +
+      '<div class="card-body">' +
+        '<h3 class="card-title">' + esc(v.title) + '</h3>' +
+        '<div class="card-meta">' +
+          '<img class="avatar-sm" src="' + esc(c.avatar) + '" alt="">' +
+          '<span class="card-creator">' + esc(c.name) + '</span>' +
+          '<span class="card-views">' + fmtViews(v.views) + '回</span>' +
+        '</div>' +
+      '</div>' +
+    '</article>'
+  );
+}
+
+function miniCard(v) {
+  return (
+    '<article class="mini-card pressable" data-video-id="' + esc(v.id) + '" tabindex="0" role="button" aria-label="' + esc(v.title) + '">' +
+      '<div class="mini-thumb-wrap">' +
+        '<img class="mini-thumb" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
+        '<span class="mini-play">' + PLAY_SVG + '</span>' +
+        '<span class="mini-likes">' + HEART_SVG + fmtViews(v.likes || 0) + '</span>' +
+      '</div>' +
+      '<h4 class="mini-title">' + esc(v.title) + '</h4>' +
+    '</article>'
+  );
+}
+
+function gridHtml(videos, withRank) {
+  if (!videos.length) return '<p class="empty">動画がまだありません。</p>';
+  return '<div class="grid">' +
+    videos.map((v, i) => videoCard(v, withRank ? i + 1 : null)).join('') + '</div>';
+}
+
+/* ---------- ビュー描画 ---------- */
+const view = $('#view');
+
+function setView(html) {
+  view.innerHTML = html;
+  view.classList.remove('view-enter');
+  void view.offsetWidth;
+  view.classList.add('view-enter');
+  window.scrollTo({ top: 0 });
+}
+
+function renderHome() {
+  rerenderCurrent = null;
+  if (!state.loaded) { setView('<h1 class="page-title blur-in">新着動画</h1><p class="page-sub">最新の投稿から表示しています</p>' + skeletonCards(8)); return; }
+  const sorted = sortVideos(state.videos, 'new');
+  setView('<h1 class="page-title blur-in">新着動画</h1><p class="page-sub">最新の投稿から表示しています</p>' + gridHtml(sorted, false));
+}
+
+function renderPopular() {
+  rerenderCurrent = null;
+  if (!state.loaded) { setView('<h1 class="page-title blur-in">人気動画</h1><p class="page-sub">再生数が多い順に表示しています</p>' + skeletonCards(8)); return; }
+  const sorted = sortVideos(state.videos, 'popular');
+  setView('<h1 class="page-title blur-in">人気動画</h1><p class="page-sub">再生数が多い順に表示しています</p>' + gridHtml(sorted, true));
+}
+
+function renderCreators() {
+  rerenderCurrent = null;
+  if (!state.loaded) { setView('<h1 class="page-title blur-in">クリエイター</h1><p class="page-sub">登録クリエイターの一覧です</p>' + skeletonCreators(6)); return; }
+  const rows = state.creators.map(c => {
+    const count = state.videos.filter(v => v.creatorId === c.id).length;
+    const tags = (c.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('');
+    return (
+      '<a class="creator-row pressable" href="#/creator/' + esc(c.id) + '">' +
+        '<img class="creator-avatar" src="' + esc(c.avatar) + '" alt="' + esc(c.name) + '" loading="lazy">' +
+        '<span class="creator-info">' +
+          '<span class="creator-name">' + esc(c.name) + '</span><br>' +
+          '<span class="creator-handle">' + esc(c.handle) + '</span><br>' + tags +
+        '</span>' +
+        '<span class="creator-count">動画 ' + count + '本</span>' +
+      '</a>'
+    );
+  }).join('');
+  setView('<h1 class="page-title blur-in">クリエイター</h1><p class="page-sub">登録クリエイターの一覧です</p><div class="creator-list">' + rows + '</div>');
+}
+
+function renderCreator(id) {
+  if (!state.loaded) { rerenderCurrent = null; setView(skeletonCreators(2) + skeletonCards(4)); return; }
+  const c = creatorById(id);
+  if (!c) { rerenderCurrent = null; setView('<p class="empty">クリエイターが見つかりませんでした。</p>'); return; }
+  const draw = () => {
+    const vids = sortVideos(state.videos.filter(v => v.creatorId === id), sortMode);
+    const all = state.videos.filter(v => v.creatorId === id);
+    const totalViews = all.reduce((sum, v) => sum + (v.views || 0), 0);
+    const tags = (c.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('');
+    setView(
+      '<a class="back-link pressable" href="#/creators">‹ クリエイター一覧へ</a>' +
+      '<div class="creator-head">' +
+        '<img class="creator-avatar" src="' + esc(c.avatar) + '" alt="' + esc(c.name) + '">' +
+        '<div><h1 class="page-title blur-in" style="margin:0">' + esc(c.name) + '</h1>' +
+        '<div class="creator-handle">' + esc(c.handle) + '</div>' + tags + '</div>' +
+      '</div>' +
+      '<p class="creator-bio">' + esc(c.bio) + '</p>' +
+      '<p class="page-sub">動画 <strong>' + all.length + '</strong> 本 ・ 総再生数 <strong>' + fmtViews(totalViews) + '</strong> 回</p>' +
+      sortBarHtml() +
+      gridHtml(vids, sortMode === 'popular')
+    );
+  };
+  rerenderCurrent = draw;
+  draw();
+}
+
+/* ---------- ハッシュタグ ---------- */
+function tagStats() {
+  const map = new Map();
+  for (const v of state.videos) {
+    for (const t of (v.tags || [])) {
+      const s = map.get(t) || { tag: t, count: 0, views: 0, likes: 0 };
+      s.count += 1;
+      s.views += v.views || 0;
+      s.likes += v.likes || 0;
+      map.set(t, s);
+    }
+  }
+  return [...map.values()].sort((a, b) => b.views - a.views);
+}
+
+function renderTags() {
+  rerenderCurrent = null;
+  if (!state.loaded) { setView('<h1 class="page-title blur-in">人気ハッシュタグ</h1><p class="page-sub">タグごとの人気ランキングです</p>' + skeletonCreators(6)); return; }
+  const rows = tagStats().map((s, i) =>
+    '<a class="tag-rank-row pressable" href="#/tag/' + encodeURIComponent(s.tag) + '">' +
+      '<span class="tag-rank-num' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' +
+      '<span class="tag-rank-name">#' + esc(s.tag) + '</span>' +
+      '<span class="tag-rank-meta">動画 ' + s.count + '本<br>総再生 ' + fmtViews(s.views) + '回</span>' +
+    '</a>'
+  ).join('');
+  setView('<h1 class="page-title blur-in">人気ハッシュタグ</h1><p class="page-sub">タグごとの人気ランキングです</p><div class="tag-rank-list">' + rows + '</div>');
+}
+
+function renderTag(tag) {
+  if (!state.loaded) { rerenderCurrent = null; setView(skeletonCards(6)); return; }
+  const draw = () => {
+    const vids = sortVideos(state.videos.filter(v => (v.tags || []).includes(tag)), sortMode);
+    const totalViews = vids.reduce((sum, v) => sum + (v.views || 0), 0);
+    setView(
+      '<a class="back-link pressable" href="#/tags">‹ タグ一覧へ</a>' +
+      '<h1 class="page-title blur-in">#' + esc(tag) + '</h1>' +
+      '<p class="page-sub">動画 ' + vids.length + ' 本 ・ 総再生数 ' + fmtViews(totalViews) + ' 回</p>' +
+      sortBarHtml() +
+      gridHtml(vids, sortMode === 'popular')
+    );
+  };
+  rerenderCurrent = draw;
+  draw();
+}
+
+/* ---------- 検索 ---------- */
+function renderSearch(q) {
+  if (!state.loaded) { rerenderCurrent = null; setView(skeletonCards(6)); return; }
+  const needle = (q || '').toLowerCase();
+  const draw = () => {
+    const hits = state.videos.filter(v => {
+      const c = creatorById(v.creatorId) || { name: '', handle: '' };
+      const hay = (v.title + ' ' + c.name + ' ' + c.handle + ' ' + (v.tags || []).join(' ')).toLowerCase();
+      return hay.includes(needle);
+    });
+    const vids = sortVideos(hits, sortMode);
+    setView(
+      '<h1 class="page-title blur-in">検索結果</h1>' +
+      '<p class="page-sub">「' + esc(q) + '」の検索結果 ' + hits.length + ' 件</p>' +
+      sortBarHtml() +
+      (hits.length ? gridHtml(vids, sortMode === 'popular') : '<p class="empty">見つかりませんでした。別の言葉で試してみてください。</p>')
+    );
+  };
+  rerenderCurrent = draw;
+  draw();
+}
+
+/* ---------- お気に入り ---------- */
+function renderFavorites() {
+  rerenderCurrent = null;
+  if (!state.loaded) { setView('<h1 class="page-title blur-in">お気に入り</h1>' + skeletonCards(4)); return; }
+  const vids = favorites
+    .map(id => state.videos.find(v => v.id === id))
+    .filter(Boolean);
+  setView(
+    '<h1 class="page-title blur-in">お気に入り</h1>' +
+    '<p class="page-sub">この端末に保存した動画です（' + vids.length + ' 本）</p>' +
+    (vids.length ? gridHtml(vids, false)
+      : '<p class="empty">まだお気に入りがありません。動画を開いてハートを押すと、ここに保存されます。</p>')
+  );
+}
+
+/* ---------- ルーター ---------- */
+function route() {
+  const hash = location.hash.replace(/^#/, '') || '/';
+  const parts = hash.split('/').filter(Boolean).map(decodeURIComponent);
+  let name = 'home';
+  if (parts[0] === 'popular') name = 'popular';
+  else if (parts[0] === 'tags') name = 'tags';
+  else if (parts[0] === 'tag' && parts[1]) name = 'tag';
+  else if (parts[0] === 'creators') name = 'creators';
+  else if (parts[0] === 'creator' && parts[1]) name = 'creator';
+  else if (parts[0] === 'favorites') name = 'favorites';
+  else if (parts[0] === 'search') name = 'search';
+
+  document.querySelectorAll('.tab').forEach(t => {
+    const r = t.dataset.route;
+    t.classList.toggle('active',
+      (name === 'home' && r === 'home') ||
+      (name === 'popular' && r === 'popular') ||
+      ((name === 'tags' || name === 'tag') && r === 'tags') ||
+      ((name === 'creators' || name === 'creator') && r === 'creators') ||
+      (name === 'favorites' && r === 'favorites'));
+  });
+
+  if (name === 'popular') renderPopular();
+  else if (name === 'tags') renderTags();
+  else if (name === 'tag') renderTag(parts[1]);
+  else if (name === 'creators') renderCreators();
+  else if (name === 'creator') renderCreator(parts[1]);
+  else if (name === 'favorites') renderFavorites();
+  else if (name === 'search') {
+    const q = parts.slice(1).join('/') || '';
+    const input = $('#search-input');
+    if (input && document.activeElement !== input) input.value = q;
+    renderSearch(q);
+  }
+  else renderHome();
+}
+window.addEventListener('hashchange', route);
+
+/* 並び替えボタンの委譲ハンドラ */
+view.addEventListener('click', e => {
+  const btn = e.target.closest('[data-sort]');
+  if (!btn) return;
+  sortMode = btn.dataset.sort;
+  if (rerenderCurrent) rerenderCurrent();
+});
+
+/* 検索フォーム */
+$('#search-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = $('#search-input').value.trim();
+  if (q) location.hash = '#/search/' + encodeURIComponent(q);
+});
+
+/* ---------- 動画詳細 ---------- */
+const detail = $('#detail');
+let lastThumbEl = null;
+let currentDetailId = null;
+
+function updateFavBtn() {
+  const btn = $('#detail-fav');
+  const active = currentDetailId && isFav(currentDetailId);
+  btn.classList.toggle('active', !!active);
+  btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+}
+
+function fillDetail(v) {
+  const c = creatorById(v.creatorId) || { name: '', avatar: '', id: '' };
+  currentDetailId = v.id;
+  const img = $('#detail-thumb');
+  const vid = $('#detail-video');
+  // 動画URLがあるものはサイト内で再生、無いものはサムネイル表示
+  if (v.videoUrl) {
+    img.hidden = true;
+    $('#detail-duration').hidden = true;
+    vid.hidden = false;
+    vid.poster = v.thumb;
+    if (vid.getAttribute('src') !== v.videoUrl) vid.src = v.videoUrl;
+  } else {
+    vid.pause();
+    vid.removeAttribute('src');
+    vid.load();
+    vid.hidden = true;
+    img.hidden = false;
+    $('#detail-duration').hidden = false;
+    img.src = v.thumb;
+    img.alt = v.title;
+  }
+  $('#detail-duration').textContent = fmtDuration(v.duration);
+  $('#detail-title').textContent = v.title;
+  $('#detail-watch').href = v.watchUrl || '#';
+  $('#detail-pr').hidden = !v.watchUrl;
+  $('#detail-avatar').src = c.avatar;
+  $('#detail-creator-name').textContent = c.name;
+  $('#detail-creator-date').textContent = fmtRelative(v.postedAt) + 'に投稿';
+  $('#detail-creator').href = '#/creator/' + c.id;
+  $('#detail-likes').textContent = fmtViews(v.likes || 0);
+  $('#detail-views').textContent = fmtViews(v.views || 0);
+  $('#detail-posted').textContent = fmtRelative(v.postedAt);
+  $('#detail-source').href = v.sourceUrl || '#';
+  updateFavBtn();
+
+  // ハッシュタグ
+  $('#detail-tags').innerHTML = (v.tags || [])
+    .map(t => '<a class="chip pressable" href="#/tag/' + encodeURIComponent(t) + '">#' + esc(t) + '</a>')
+    .join('');
+
+  // 同じクリエイターの他の動画
+  const others = state.videos
+    .filter(x => x.creatorId === v.creatorId && x.id !== v.id)
+    .sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt))
+    .slice(0, 10);
+  $('#detail-others-wrap').hidden = !others.length;
+  if (others.length) {
+    $('#detail-others-title').textContent = c.name + 'の他の動画';
+    $('#detail-others-link').href = '#/creator/' + c.id;
+    $('#detail-others').innerHTML = others.map(miniCard).join('');
+  }
+
+  // おすすめ（タグが近い順 → 再生数順）
+  const myTags = new Set(v.tags || []);
+  const recs = state.videos
+    .filter(x => x.id !== v.id && x.creatorId !== v.creatorId)
+    .map(x => ({ x, score: (x.tags || []).filter(t => myTags.has(t)).length }))
+    .filter(r => r.score > 0)
+    .sort((a, b) => b.score - a.score || (b.x.views || 0) - (a.x.views || 0))
+    .slice(0, 10)
+    .map(r => r.x);
+  $('#detail-recs-wrap').hidden = !recs.length;
+  if (recs.length) $('#detail-recs').innerHTML = recs.map(miniCard).join('');
+}
+
+function openDetail(id, thumbEl) {
+  const v = state.videos.find(x => x.id === id);
+  if (!v) return;
+  lastThumbEl = thumbEl || null;
+  const show = () => {
+    fillDetail(v);
+    detail.hidden = false;
+    $('.detail-sheet').scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+  };
+  if (document.startViewTransition && thumbEl && !thumbEl.closest('.detail-sheet')) {
+    thumbEl.style.viewTransitionName = 'detail-thumb';
+    const vt = document.startViewTransition(show);
+    vt.finished.finally(() => { thumbEl.style.viewTransitionName = ''; });
+  } else {
+    show();
+  }
+}
+
+function closeDetail() {
+  const vid = $('#detail-video');
+  vid.pause();
+  vid.removeAttribute('src');
+  vid.load();
+  detail.hidden = true;
+  document.body.style.overflow = '';
+  currentDetailId = null;
+}
+
+$('#detail-fav').addEventListener('click', () => {
+  if (!currentDetailId) return;
+  const now = toggleFav(currentDetailId);
+  updateFavBtn();
+  showToast(now ? 'お気に入りに登録しました' : 'お気に入りから外しました');
+});
+
+document.addEventListener('click', e => {
+  const card = e.target.closest('[data-video-id]');
+  if (card) {
+    openDetail(card.dataset.videoId, card.querySelector('.card-thumb, .mini-thumb'));
+    return;
+  }
+  if (e.target.closest('[data-close]')) closeDetail();
+  // 詳細内のリンク（クリエイター・タグ・すべて見る）は詳細を閉じてから遷移
+  if (e.target.closest('.detail-sheet a')) closeDetail();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !detail.hidden) closeDetail();
+  if (e.key === 'Enter') {
+    const card = e.target.closest && e.target.closest('[data-video-id]');
+    if (card) openDetail(card.dataset.videoId, card.querySelector('.card-thumb, .mini-thumb'));
+  }
+});
+
+/* ---------- 年齢確認ゲート ---------- */
+const gate = $('#age-gate');
+const app = $('#app');
+
+function enterApp() {
+  gate.hidden = true;
+  app.hidden = false;
+  route();
+  if (!state.loaded) {
+    loadData()
+      .then(() => route())
+      .catch(() => showToast('データの読み込みに失敗しました', true));
+  }
+}
+
+if (Cookie.get(AGE_COOKIE)) {
+  enterApp();
+} else {
+  gate.hidden = false;
+}
+$('#age-yes').addEventListener('click', () => {
+  Cookie.set(AGE_COOKIE, '1', 30);
+  enterApp();
+});
+$('#age-no').addEventListener('click', () => {
+  const card = $('#age-card');
+  card.classList.remove('shake');
+  void card.offsetWidth;
+  card.classList.add('shake');
+  showToast('18歳未満の方はご利用いただけません', true);
+});
