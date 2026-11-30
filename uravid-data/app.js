@@ -205,6 +205,7 @@ function sortBarHtml(active, excludeLikes) {
 
 /* ---------- カード描画 ---------- */
 const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.9 3 10.2 3 7.2 5.2 5 8 5c1.7 0 3.2.8 4 2.1C12.8 5.8 14.3 5 16 5c2.8 0 5 2.2 5 5.2 0 3.7-3.4 6.8-9 10.5z"/></svg>';
+const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.2V3.4L21.7 12 13 20.6v-3.8c-4.6 0-7.8 1.7-10 4.6.6-5.8 3.5-10.7 10-12.2z"/></svg>';
 const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
 
 const STAT_HEART_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.9 3 10.2 3 7.2 5.2 5 8 5c1.7 0 3.2.8 4 2.1C12.8 5.8 14.3 5 16 5c2.8 0 5 2.2 5 5.2 0 3.7-3.4 6.8-9 10.5z"/></svg>';
@@ -1010,12 +1011,16 @@ function reelSlide(v) {
   const c = creatorById(v.creatorId) || { name: '', avatar: '', id: '' };
   const tags = (v.tags || []).slice(0, 3)
     .map(t => '<span class="reel-tag">#' + esc(t) + '</span>').join('');
-  const watch = v.watchUrl
-    ? '<a class="btn btn-primary reel-watch" href="' + esc(v.watchUrl) + '" target="_blank" rel="noopener sponsored">' +
-      '<svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' +
-      'フル動画を見る</a>' +
-      '<p class="reel-pr">PR：この先はクリエイターの販売ページで続きが見られます</p>'
-    : '';
+  const shareBtn = '<button type="button" class="btn reel-share pressable" data-rshare="' + esc(v.id) + '">' + SHARE_SVG + 'シェア</button>';
+  const watch = '<div class="reel-watch-row">' +
+    (v.watchUrl
+      ? '<a class="btn btn-primary reel-watch" href="' + esc(v.watchUrl) + '" target="_blank" rel="noopener sponsored">' +
+        '<svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' +
+        'フル動画を見る</a>'
+      : '') +
+    shareBtn +
+    '</div>' +
+    (v.watchUrl ? '<p class="reel-pr">PR：この先はクリエイターの販売ページで続きが見られます</p>' : '');
   return '<section class="reel-slide">' +
     '<video class="reel-video' + (isPortrait(v) ? ' fill' : '') + '" playsinline loop preload="none" referrerpolicy="no-referrer" poster="' + esc(v.thumb) + '" data-src="' + esc(v.previewUrl || v.videoUrl || '') + '"></video>' +
     '<img class="reel-poster' + (isPortrait(v) ? ' fill' : '') + '" src="' + esc(v.thumb) + '" alt="" aria-hidden="true">' +
@@ -1151,6 +1156,15 @@ reelsTrack.addEventListener('click', e => {
       slide.dataset.userPaused = '1';
       vd.pause();
       flashReelIcon(slide, false);
+    }
+    return;
+  }
+  const shBtn = e.target.closest('[data-rshare]');
+  if (shBtn) {
+    const sv = state.videos.find(x => x.id === shBtn.dataset.rshare);
+    if (sv) {
+      window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(sv.title + ' | uravid') +
+        '&url=' + encodeURIComponent(sv.sourceUrl || 'https://uravid.com/'), '_blank', 'noopener');
     }
     return;
   }
