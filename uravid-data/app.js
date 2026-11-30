@@ -152,8 +152,8 @@ const creatorById = id => state.creators.find(c => c.id === id);
 
 async function loadData() {
   const [creators, videos] = await Promise.all([
-    fetch('data/creators.json').then(r => r.json()),
-    fetch('data/videos.json').then(r => r.json()),
+    fetch('data/creators.json', { cache: 'no-cache' }).then(r => r.json()),
+    fetch('data/videos.json', { cache: 'no-cache' }).then(r => r.json()),
     sleep(550),
   ]);
   state.creators = creators;
@@ -1202,7 +1202,7 @@ $('#age-yes').addEventListener('click', async () => {
   Cookie.set(AGE_COOKIE, '1', 30);
   // 確認直後におすすめクリエイター3人を出して、そのまま入ってもらう
   try {
-    const creators = await fetch('data/creators.json').then(r => r.json());
+    const creators = await fetch('data/creators.json', { cache: 'no-cache' }).then(r => r.json());
     const top = [...creators].sort((a, b) => (b.followers || 0) - (a.followers || 0)).slice(0, 3);
     if (!top.length) throw new Error('empty');
     $('#age-reco-list').innerHTML = top.map(x =>
