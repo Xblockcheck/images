@@ -418,13 +418,13 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .csl-date { margin-left: auto; flex: none; color: var(--text); opacity: 0.72; }
 .stats-box strong { color: var(--accent); }
 
-/* ---------- カード左上のハート ---------- */
+/* ---------- カードのハート（メタ行右端） ---------- */
 .card-fav {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 32px;
-  height: 32px;
+  position: static;
+  margin-left: auto;
+  flex: none;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: none;
   background: rgba(0, 0, 0, 0.45);
