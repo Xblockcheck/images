@@ -383,12 +383,50 @@ function renderPopular() {
   setView('<h1 class="page-title blur-in">人気動画</h1><p class="page-sub">再生数が多い順に表示しています</p>' + gridHtml(sorted, true));
 }
 
+let creatorSort = 'followers';
+let creatorTagFilter = '';
+
+function fmtFollowers(n) {
+  if (!n) return '';
+  if (n >= 10000) {
+    const w = (n / 10000);
+    return (Number.isInteger(w) ? w : w.toFixed(1)) + '万人';
+  }
+  return n.toLocaleString('ja-JP') + '人';
+}
+
 function renderCreators() {
   rerenderCurrent = null;
   if (!state.loaded) { setView('<h1 class="page-title blur-in">クリエイター</h1><p class="page-sub">登録クリエイターの一覧です</p>' + skeletonCreators(6)); return; }
-  const rows = state.creators.map(c => {
-    const count = state.videos.filter(v => v.creatorId === c.id).length;
+  const stats = new Map();
+  for (const v of state.videos) {
+    const s = stats.get(v.creatorId) || { count: 0, views: 0 };
+    s.count += 1;
+    s.views += v.views || 0;
+    stats.set(v.creatorId, s);
+  }
+  let list = state.creators.map(c => ({ c, s: stats.get(c.id) || { count: 0, views: 0 } }));
+  if (creatorTagFilter) list = list.filter(x => (x.c.tags || []).includes(creatorTagFilter));
+  if (creatorSort === 'videos') list.sort((a, b) => b.s.count - a.s.count);
+  else if (creatorSort === 'views') list.sort((a, b) => b.s.views - a.s.views);
+  else list.sort((a, b) => (b.c.followers || 0) - (a.c.followers || 0));
+
+  const sbtn = (mode, label) =>
+    '<button type="button" class="sort-btn pressable' + (creatorSort === mode ? ' active' : '') +
+    '" data-csort="' + mode + '">' + label + '</button>';
+  const sortBar = '<div class="sortbar">' + sbtn('followers', 'フォロワー数順') + sbtn('videos', '動画数順') + sbtn('views', '総再生数順') + '</div>';
+
+  const tagCount = new Map();
+  for (const c of state.creators) for (const t of (c.tags || [])) tagCount.set(t, (tagCount.get(t) || 0) + 1);
+  const allTags = [...tagCount.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+  const chip = (t, label) =>
+    '<button type="button" class="chip pressable' + (creatorTagFilter === t ? ' active' : '') +
+    '" data-ctag="' + esc(t) + '">' + esc(label) + '</button>';
+  const tagBar = '<div class="tag-filter">' + chip('', 'すべて') + allTags.map(t => chip(t, t)).join('') + '</div>';
+
+  const rows = list.map(({ c, s }) => {
     const tags = (c.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('');
+    const fol = c.followers ? '<br><span class="creator-sub">フォロワー ' + fmtFollowers(c.followers) + '</span>' : '';
     return (
       '<a class="creator-row pressable" href="#/creator/' + esc(c.id) + '">' +
         '<img class="creator-avatar" src="' + esc(c.avatar) + '" alt="' + esc(c.name) + '" loading="lazy">' +
@@ -396,11 +434,13 @@ function renderCreators() {
           '<span class="creator-name">' + esc(c.name) + '</span><br>' +
           '<span class="creator-handle">' + esc(c.handle) + '</span><br>' + tags +
         '</span>' +
-        '<span class="creator-count">動画 ' + count + '本</span>' +
+        '<span class="creator-count">動画 ' + s.count + '本' + fol + '</span>' +
       '</a>'
     );
   }).join('');
-  setView('<h1 class="page-title blur-in">クリエイター</h1><p class="page-sub">登録クリエイターの一覧です</p><div class="creator-list">' + rows + '</div>');
+  setView('<h1 class="page-title blur-in">クリエイター</h1><p class="page-sub">登録クリエイターの一覧です</p>' +
+    sortBar + tagBar +
+    '<div class="creator-list">' + (rows || '<p class="empty">このタグのクリエイターはいません。</p>') + '</div>');
 }
 
 function renderCreator(id) {
@@ -422,7 +462,8 @@ function renderCreator(id) {
         '<div class="creator-handle">' + esc(c.handle) + '</div>' + tags + '</div>' +
       '</div>' +
       '<p class="creator-bio">' + esc(c.bio) + '</p>' +
-      '<p class="page-sub">動画 <strong>' + all.length + '</strong> 本 ・ 総再生数 <strong>' + fmtViews(totalViews) + '</strong> 回</p>' +
+      '<p class="page-sub">動画 <strong>' + all.length + '</strong> 本 ・ 総再生数 <strong>' + fmtViews(totalViews) + '</strong> 回' +
+      (c.followers ? ' ・ フォロワー <strong>' + fmtFollowers(c.followers) + '</strong>' : '') + '</p>' +
       sortBarHtml(mode, true) +
       gridHtml(vids, mode === 'popular', 'plain')
     );
@@ -563,6 +604,14 @@ view.addEventListener('click', e => {
   if (!btn) return;
   sortMode = btn.dataset.sort;
   if (rerenderCurrent) rerenderCurrent();
+});
+
+/* クリエイター一覧の並び替え・タグ絞り込み */
+view.addEventListener('click', e => {
+  const s = e.target.closest('[data-csort]');
+  if (s) { creatorSort = s.dataset.csort; renderCreators(); return; }
+  const t = e.target.closest('[data-ctag]');
+  if (t) { creatorTagFilter = t.dataset.ctag || ''; renderCreators(); }
 });
 
 /* 検索フォーム */
