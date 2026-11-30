@@ -251,13 +251,13 @@ function videoCard(v, rank, variant) {
         rankHtml +
         '<span class="duration-badge">' + fmtDuration(v.duration) + '</span>' +
         statsHtml +
-        favHtml +
       '</div>' +
       '<div class="card-body">' +
         '<h3 class="card-title">' + esc(v.title) + '</h3>' +
         '<div class="card-meta">' +
           '<img class="avatar-sm" decoding="async" src="' + esc(c.avatar) + '" alt="">' +
           '<span class="card-creator" data-creator-link="' + esc(v.creatorId) + '">' + esc(c.name) + '</span>' +
+          favHtml +
         '</div>' +
         '<div class="card-stats-line">' +
           '<span class="csl-views">' + fmtViews(v.views) + '回再生</span>' +
