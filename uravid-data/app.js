@@ -705,6 +705,7 @@ function fillDetail(v) {
 }
 
 function openDetail(id, thumbEl) {
+  const hadPreview = previews.size > 0;
   stopPreview();
   const v = state.videos.find(x => x.id === id);
   if (!v) return;
@@ -719,7 +720,7 @@ function openDetail(id, thumbEl) {
   sheet.scrollTop = 0;
     document.body.style.overflow = 'hidden';
   };
-  if (document.startViewTransition && thumbEl && !thumbEl.closest('.detail-sheet')) {
+  if (document.startViewTransition && thumbEl && !thumbEl.closest('.detail-sheet') && !hadPreview) {
     thumbEl.style.viewTransitionName = 'detail-thumb';
     const vt = document.startViewTransition(show);
     vt.finished.finally(() => { thumbEl.style.viewTransitionName = ''; });
