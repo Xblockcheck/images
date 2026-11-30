@@ -5,6 +5,23 @@
    ============================================================ */
 'use strict';
 
+/* ---------- 拡大縮小の固定 ----------
+   iOS Safariは viewport の user-scalable=no を無視するため、JSでも抑止する */
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('gesturechange', e => e.preventDefault());
+document.addEventListener('touchmove', e => {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+document.addEventListener('wheel', e => {
+  if (e.ctrlKey) e.preventDefault();
+}, { passive: false });
+
 /* ---------- Cookie ユーティリティ ---------- */
 const Cookie = {
   get(name) {
