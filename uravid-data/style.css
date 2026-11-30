@@ -1053,8 +1053,9 @@ button.tab { appearance: none; -webkit-appearance: none; border: 0; background: 
   left: 0;
   right: 84px;
   bottom: 0;
-  padding: 1rem 0.4rem calc(1.1rem + env(safe-area-inset-bottom)) 1rem;
+  padding: 1rem 0.6rem calc(1.35rem + env(safe-area-inset-bottom)) 1rem;
   color: #fff;
+  box-sizing: border-box;
 }
 .reel-creator {
   display: inline-flex;
@@ -1090,7 +1091,16 @@ button.tab { appearance: none; -webkit-appearance: none; border: 0; background: 
   border-radius: 999px;
 }
 .reel-stats { margin-top: 0.45rem; color: rgba(255, 255, 255, 0.75); font-size: 0.74rem; }
-.reel-watch { margin-top: 0.7rem; display: inline-flex; align-items: center; gap: 0.45rem; font-size: 1rem; padding: 0.8rem 1.4rem; }
+.reel-watch {
+  margin-top: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.97rem;
+  padding: 0.72rem 1.2rem;
+  max-width: 100%;
+  box-shadow: 0 4px 14px rgba(255, 45, 85, 0.28);
+}
 .reel-pr { color: rgba(255, 255, 255, 0.6); font-size: 0.68rem; margin: 0.4rem 0 0; }
 .reel-actions {
   position: absolute;
