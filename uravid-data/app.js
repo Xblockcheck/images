@@ -189,17 +189,32 @@ function sortBarHtml() {
 const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.9 3 10.2 3 7.2 5.2 5 8 5c1.7 0 3.2.8 4 2.1C12.8 5.8 14.3 5 16 5c2.8 0 5 2.2 5 5.2 0 3.7-3.4 6.8-9 10.5z"/></svg>';
 const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
 
-function videoCard(v, rank) {
+const STAT_HEART_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.9 3 10.2 3 7.2 5.2 5 8 5c1.7 0 3.2.8 4 2.1C12.8 5.8 14.3 5 16 5c2.8 0 5 2.2 5 5.2 0 3.7-3.4 6.8-9 10.5z"/></svg>';
+const STAT_EYE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>';
+
+function isPortrait(v) {
+  return !!(v.width && v.height && v.height > v.width);
+}
+
+function videoCard(v, rank, variant) {
   const c = creatorById(v.creatorId) || { name: '', avatar: '' };
   const rankHtml = rank != null
     ? '<span class="rank-badge' + (rank <= 3 ? ' rank-' + rank : '') + '">' + rank + '</span>'
     : '';
+  // 縦動画は縦長のまま大きく、横動画は横幅いっぱいのワイドカードにする（FAPXX式）
+  const cls = 'card pressable' +
+    (isPortrait(v) ? ' card-portrait' : ' card-wide') +
+    (variant === 'h' ? ' hcard' : '');
   return (
-    '<article class="card pressable" data-video-id="' + esc(v.id) + '" tabindex="0" role="button" aria-label="' + esc(v.title) + '">' +
+    '<article class="' + cls + '" data-video-id="' + esc(v.id) + '" tabindex="0" role="button" aria-label="' + esc(v.title) + '">' +
       '<div class="card-thumb-wrap">' +
         '<img class="card-thumb" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
         rankHtml +
         '<span class="duration-badge">' + fmtDuration(v.duration) + '</span>' +
+        '<div class="card-stats">' +
+          '<span class="cs">' + STAT_HEART_SVG + '<span>' + fmtViews(v.likes || 0) + '</span></span>' +
+          '<span class="cs">' + STAT_EYE_SVG + '<span>' + fmtViews(v.views || 0) + '</span></span>' +
+        '</div>' +
       '</div>' +
       '<div class="card-body">' +
         '<h3 class="card-title">' + esc(v.title) + '</h3>' +
@@ -247,7 +262,17 @@ function renderHome() {
   rerenderCurrent = null;
   if (!state.loaded) { setView('<h1 class="page-title blur-in">新着動画</h1><p class="page-sub">最新の投稿から表示しています</p>' + skeletonCards(8)); return; }
   const sorted = sortVideos(state.videos, 'new');
-  setView('<h1 class="page-title blur-in">新着動画</h1><p class="page-sub">最新の投稿から表示しています</p>' + gridHtml(sorted, false));
+  // 人気の動画は大きめカードで横スクロール行にする
+  const popular = [...state.videos]
+    .sort((a, b) => (b.views || 0) - (a.views || 0))
+    .slice(0, 10);
+  setView(
+    '<h1 class="page-title blur-in">新着動画</h1><p class="page-sub">最新の投稿から表示しています</p>' +
+    '<div class="hrow-head"><h2 class="section-title">人気の動画</h2><a class="hrow-more pressable" href="#/popular">すべて見る</a></div>' +
+    '<div class="hrow-track">' + popular.map(v => videoCard(v, null, 'h')).join('') + '</div>' +
+    '<h2 class="section-title hrow-second">新着</h2>' +
+    gridHtml(sorted, false)
+  );
 }
 
 function renderPopular() {
@@ -530,6 +555,9 @@ function fillDetail(v) {
   currentDetailId = v.id;
   const img = $('#detail-thumb');
   const vid = $('#detail-video');
+  // 縦動画は縦のまま全体が写る枠にする
+  const wrap = vid.closest('.detail-thumb-wrap');
+  if (wrap) wrap.classList.toggle('portrait', isPortrait(v));
   // 動画URLがあるものはサイト内で再生、無いものはサムネイル表示
   if (v.videoUrl) {
     img.hidden = true;
@@ -605,7 +633,11 @@ function openDetail(id, thumbEl) {
   const show = () => {
     fillDetail(v);
     detail.hidden = false;
-    $('.detail-sheet').scrollTop = 0;
+    const sheet = $('.detail-sheet');
+  sheet.style.animation = '';
+  sheet.style.transform = '';
+  sheet.style.transition = '';
+  sheet.scrollTop = 0;
     document.body.style.overflow = 'hidden';
   };
   if (document.startViewTransition && thumbEl && !thumbEl.closest('.detail-sheet')) {
@@ -626,6 +658,32 @@ function closeDetail() {
   document.body.style.overflow = '';
   currentDetailId = null;
 }
+
+/* シート上部のバーを下へ引っ張ると閉じる（パッと戻れるように） */
+const sheetEl = $('.detail-sheet');
+const handleEl = $('#sheet-handle');
+sheetEl.addEventListener('animationend', () => { sheetEl.style.animation = 'none'; });
+let sheetDragY = null;
+handleEl.addEventListener('pointerdown', e => {
+  sheetDragY = e.clientY;
+  try { handleEl.setPointerCapture(e.pointerId); } catch (err) {}
+  sheetEl.style.transition = 'none';
+});
+handleEl.addEventListener('pointermove', e => {
+  if (sheetDragY === null) return;
+  const dy = Math.max(0, e.clientY - sheetDragY);
+  sheetEl.style.transform = 'translateY(' + dy + 'px)';
+});
+function endSheetDrag(e) {
+  if (sheetDragY === null) return;
+  const dy = Math.max(0, e.clientY - sheetDragY);
+  sheetDragY = null;
+  sheetEl.style.transition = 'transform 0.22s ease';
+  sheetEl.style.transform = '';
+  if (dy > 80) closeDetail();
+}
+handleEl.addEventListener('pointerup', endSheetDrag);
+handleEl.addEventListener('pointercancel', endSheetDrag);
 
 $('#detail-fav').addEventListener('click', () => {
   if (!currentDetailId) return;
@@ -680,7 +738,7 @@ function reelSlide(v) {
       '<p class="reel-pr">PR: アフィリエイトリンクです</p>'
     : '';
   return '<section class="reel-slide">' +
-    '<video class="reel-video" playsinline loop preload="none" referrerpolicy="no-referrer" poster="' + esc(v.thumb) + '" data-src="' + esc(v.videoUrl || v.previewUrl || '') + '"></video>' +
+    '<video class="reel-video' + (isPortrait(v) ? ' fill' : '') + '" playsinline loop preload="none" referrerpolicy="no-referrer" poster="' + esc(v.thumb) + '" data-src="' + esc(v.videoUrl || v.previewUrl || '') + '"></video>' +
     '<div class="reel-grad"></div>' +
     '<div class="reel-info">' +
       '<a class="reel-creator" href="#/creator/' + esc(c.id) + '">' +
