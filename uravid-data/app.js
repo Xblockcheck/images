@@ -254,7 +254,11 @@ function videoCard(v, rank, variant) {
         '<div class="card-meta">' +
           '<img class="avatar-sm" decoding="async" src="' + esc(c.avatar) + '" alt="">' +
           '<span class="card-creator">' + esc(c.name) + '</span>' +
-          '<span class="card-views">' + fmtViews(v.views) + '回</span>' +
+        '</div>' +
+        '<div class="card-stats-line">' +
+          '<span class="csl-views">' + fmtViews(v.views) + '回再生</span>' +
+          '<span class="csl">' + STAT_HEART_SVG + fmtViews(v.likes || 0) + '</span>' +
+          '<span class="csl-date">' + fmtRelative(v.postedAt) + '</span>' +
         '</div>' +
       '</div>' +
     '</article>'
@@ -367,10 +371,21 @@ function renderHome() {
   const popular = [...state.videos]
     .sort((a, b) => (b.views || 0) - (a.views || 0))
     .slice(0, 10);
+  const topCreators = [...state.creators]
+    .sort((a, b) => (b.followers || 0) - (a.followers || 0))
+    .slice(0, 12);
+  const crowHtml = topCreators.map(x =>
+    '<a class="crow-item pressable" href="#/creator/' + esc(x.id) + '">' +
+      '<img class="crow-avatar" src="' + esc(x.avatar) + '" alt="' + esc(x.name) + '" loading="lazy" decoding="async">' +
+      '<span class="crow-name">' + esc(x.name) + '</span>' +
+      '<span class="crow-fol">フォロワー ' + fmtFollowers(x.followers || 0) + '</span>' +
+    '</a>').join('');
   setView(
     '<h1 class="page-title blur-in">新着動画</h1><p class="page-sub">最新の投稿から表示しています</p>' +
     '<div class="hrow-head"><h2 class="section-title">人気の動画</h2><a class="hrow-more pressable" href="#/popular">すべて見る</a></div>' +
     '<div class="hrow-track">' + popular.map(v => videoCard(v, null, 'h')).join('') + '</div>' +
+    '<div class="hrow-head hrow-second"><h2 class="section-title">人気クリエイター</h2><a class="hrow-more pressable" href="#/creators">すべて見る</a></div>' +
+    '<div class="crow-track">' + crowHtml + '</div>' +
     '<h2 class="section-title hrow-second">新着</h2>' +
     gridHtml(sorted, false, 'new')
   );
@@ -400,21 +415,23 @@ function renderCreators() {
   if (!state.loaded) { setView('<h1 class="page-title blur-in">クリエイター</h1><p class="page-sub">登録クリエイターの一覧です</p>' + skeletonCreators(6)); return; }
   const stats = new Map();
   for (const v of state.videos) {
-    const s = stats.get(v.creatorId) || { count: 0, views: 0 };
+    const s = stats.get(v.creatorId) || { count: 0, views: 0, latest: '' };
     s.count += 1;
     s.views += v.views || 0;
+    if (v.postedAt > s.latest) s.latest = v.postedAt;
     stats.set(v.creatorId, s);
   }
-  let list = state.creators.map(c => ({ c, s: stats.get(c.id) || { count: 0, views: 0 } }));
+  let list = state.creators.map(c => ({ c, s: stats.get(c.id) || { count: 0, views: 0, latest: '' } }));
   if (creatorTagFilter) list = list.filter(x => (x.c.tags || []).includes(creatorTagFilter));
   if (creatorSort === 'videos') list.sort((a, b) => b.s.count - a.s.count);
   else if (creatorSort === 'views') list.sort((a, b) => b.s.views - a.s.views);
+  else if (creatorSort === 'new') list.sort((a, b) => (b.s.latest || '').localeCompare(a.s.latest || ''));
   else list.sort((a, b) => (b.c.followers || 0) - (a.c.followers || 0));
 
   const sbtn = (mode, label) =>
     '<button type="button" class="sort-btn pressable' + (creatorSort === mode ? ' active' : '') +
     '" data-csort="' + mode + '">' + label + '</button>';
-  const sortBar = '<div class="sortbar">' + sbtn('followers', 'フォロワー数順') + sbtn('videos', '動画数順') + sbtn('views', '総再生数順') + '</div>';
+  const sortBar = '<div class="sortbar">' + sbtn('followers', 'フォロワー数順') + sbtn('videos', '動画数順') + sbtn('new', '最新投稿順') + sbtn('views', '総再生数順') + '</div>';
 
   const tagCount = new Map();
   for (const c of state.creators) for (const t of (c.tags || [])) tagCount.set(t, (tagCount.get(t) || 0) + 1);
@@ -427,6 +444,7 @@ function renderCreators() {
   const rows = list.map(({ c, s }) => {
     const tags = (c.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('');
     const fol = c.followers ? '<br><span class="creator-sub">フォロワー ' + fmtFollowers(c.followers) + '</span>' : '';
+    const latest = s.latest ? '<br><span class="creator-sub">最新投稿 ' + fmtRelative(s.latest) + '</span>' : '';
     return (
       '<a class="creator-row pressable" href="#/creator/' + esc(c.id) + '">' +
         '<img class="creator-avatar" src="' + esc(c.avatar) + '" alt="' + esc(c.name) + '" loading="lazy">' +
@@ -434,7 +452,7 @@ function renderCreators() {
           '<span class="creator-name">' + esc(c.name) + '</span><br>' +
           '<span class="creator-handle">' + esc(c.handle) + '</span><br>' + tags +
         '</span>' +
-        '<span class="creator-count">動画 ' + s.count + '本' + fol + '</span>' +
+        '<span class="creator-count">動画 ' + s.count + '本' + fol + latest + '</span>' +
       '</a>'
     );
   }).join('');
@@ -453,6 +471,14 @@ function renderCreator(id) {
     const vids = sortVideos(state.videos.filter(v => v.creatorId === id), mode);
     const all = state.videos.filter(v => v.creatorId === id);
     const totalViews = all.reduce((sum, v) => sum + (v.views || 0), 0);
+    const topVid = [...all].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
+    let watchUrl = topVid && topVid.watchUrl ? topVid.watchUrl : '';
+    if (!watchUrl) {
+      watchUrl = c.id === 'vachivoko'
+        ? 'https://bsky.app/profile/vachivoko.bsky.social'
+        : 'https://x.com/' + (c.handle || '').replace('@', '');
+    }
+    const isSales = !/x\.com|bsky\.app/.test(watchUrl);
     const tags = (c.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('');
     setView(
       '<a class="back-link pressable" href="#/creators">‹ クリエイター一覧へ</a>' +
@@ -464,6 +490,8 @@ function renderCreator(id) {
       '<p class="creator-bio">' + esc(c.bio) + '</p>' +
       '<p class="page-sub">動画 <strong>' + all.length + '</strong> 本 ・ 総再生数 <strong>' + fmtViews(totalViews) + '</strong> 回' +
       (c.followers ? ' ・ フォロワー <strong>' + fmtFollowers(c.followers) + '</strong>' : '') + '</p>' +
+      '<a class="btn btn-primary creator-watch pressable" href="' + esc(watchUrl) + '" target="_blank" rel="noopener">フル動画を見る</a>' +
+      (isSales ? '<p class="creator-pr">PR：この先はクリエイターの販売ページで続きが見られます</p>' : '') +
       sortBarHtml(mode, true) +
       gridHtml(vids, mode === 'popular', 'plain')
     );
@@ -1107,7 +1135,7 @@ document.addEventListener('touchstart', e => {
   if (currentViewName !== 'home') return;
   if (window.scrollY > 0) return;
   if (e.touches.length !== 1) return;
-  if (e.target.closest && e.target.closest('.hrow-track')) return;
+  if (e.target.closest && e.target.closest('.hrow-track, .crow-track')) return;
   pullStartY = e.touches[0].clientY;
 }, { passive: true });
 document.addEventListener('touchmove', e => {
