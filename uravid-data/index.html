@@ -2,6 +2,7 @@
 <html lang="ja" data-theme="dark">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#050508">
@@ -13,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="uravid">
 <title>uravid - 動画まとめ</title>
-<link rel="stylesheet" href="css/style.css?v=20261130h">
+<link rel="stylesheet" href="css/style.css?v=20261130i">
 </head>
 <body>
 
@@ -96,7 +97,7 @@
     <button class="detail-close pressable" type="button" data-close aria-label="閉じる">✕</button>
     <div class="detail-thumb-wrap">
       <img id="detail-thumb" class="detail-thumb" alt="">
-      <video id="detail-video" class="detail-video" controls playsinline preload="none" hidden></video>
+      <video id="detail-video" class="detail-video" controls playsinline preload="none" referrerpolicy="no-referrer" hidden></video>
       <span id="detail-duration" class="duration-badge"></span>
     </div>
     <div class="detail-body">
@@ -158,6 +159,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=20261130h"></script>
+<script src="js/app.js?v=20261130i"></script>
 </body>
 </html>
