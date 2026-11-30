@@ -22,6 +22,22 @@ document.addEventListener('wheel', e => {
   if (e.ctrlKey) e.preventDefault();
 }, { passive: false });
 
+/* ハッシュ遷移でブラウザがスクロール位置を復元しないようにする */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+/* 配列をランダムな順序にしたコピーを返す */
+function shuffled(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+/* 新着グリッドのランダム並び（引っ張り操作でセット、画面遷移で解除） */
+let homeShuffle = null;
+
 /* ---------- Cookie ユーティリティ ---------- */
 const Cookie = {
   get(name) {
@@ -322,19 +338,31 @@ function pairPortraits(list) {
 /* ---------- ビュー描画 ---------- */
 const view = $('#view');
 
+/* CSSの scroll-behavior: smooth を一時的に無効化して、即座に一番上へ戻す */
+function scrollTopNow() {
+  const de = document.documentElement;
+  const prev = de.style.scrollBehavior;
+  de.style.scrollBehavior = 'auto';
+  window.scrollTo(0, 0);
+  requestAnimationFrame(() => {
+    window.scrollTo(0, 0);
+    de.style.scrollBehavior = prev;
+  });
+}
+
 function setView(html) {
   view.innerHTML = html;
   setupGridPager();
   view.classList.remove('view-enter');
   void view.offsetWidth;
   view.classList.add('view-enter');
-  window.scrollTo({ top: 0 });
+  scrollTopNow();
 }
 
 function renderHome() {
   rerenderCurrent = null;
   if (!state.loaded) { setView('<h1 class="page-title blur-in">新着動画</h1><p class="page-sub">最新の投稿から表示しています</p>' + skeletonCards(8)); return; }
-  const sorted = sortVideos(state.videos, 'new');
+  const sorted = homeShuffle || sortVideos(state.videos, 'new');
   // 人気の動画は大きめカードで横スクロール行にする
   const popular = [...state.videos]
     .sort((a, b) => (b.views || 0) - (a.views || 0))
@@ -486,6 +514,7 @@ function renderFavorites() {
 }
 
 /* ---------- ルーター ---------- */
+let currentViewName = 'home';
 function route() {
   stopPreview();
   const hash = location.hash.replace(/^#/, '') || '/';
@@ -508,6 +537,9 @@ function route() {
       ((name === 'creators' || name === 'creator') && r === 'creators') ||
       (name === 'favorites' && r === 'favorites'));
   });
+
+  currentViewName = name;
+  if (name === 'home') homeShuffle = null;
 
   if (name === 'popular') renderPopular();
   else if (name === 'tags') renderTags();
@@ -863,7 +895,8 @@ function openReels() {
   if (!state.loaded) { showToast('読み込み中です'); return; }
   stopPreview();
   // 全件を一気に作らず、30件ずつ追加していく（開く速さとスクロールの軽さのため）
-  reelList = sortVideos(state.videos, 'new');
+  // 開くたびに順番をランダムにする
+  reelList = shuffled(state.videos);
   reelIdx = 0;
   reelActive = -1;
   reelsTrack.innerHTML = '';
@@ -995,4 +1028,75 @@ $('#age-no').addEventListener('click', () => {
   void card.offsetWidth;
   card.classList.add('shake');
   showToast('18歳未満の方はご利用いただけません', true);
+});
+
+/* ---------- 引っ張ってランダム切り替え（新着＆リール） ----------
+   画面の一番上で下に引っ張ると、動画の並びがランダムに切り替わる */
+const pullInd = $('#pull-indicator');
+function movePullInd(dist) {
+  if (!pullInd) return;
+  if (dist <= 0) {
+    pullInd.style.transform = 'translate(-50%, -90px)';
+    pullInd.classList.remove('ready');
+    return;
+  }
+  const y = -90 + Math.min(dist, 100) * 0.9;
+  pullInd.style.transform = 'translate(-50%, ' + y + 'px)';
+  pullInd.classList.toggle('ready', dist > 90);
+  pullInd.textContent = dist > 90 ? '離すとランダムに切り替え' : '下に引っ張るとランダム';
+}
+
+let pullStartY = null;
+let pullDist = 0;
+document.addEventListener('touchstart', e => {
+  pullStartY = null;
+  pullDist = 0;
+  if (reelsOpen || !$('#detail').hidden) return;
+  if (currentViewName !== 'home') return;
+  if (window.scrollY > 0) return;
+  if (e.touches.length !== 1) return;
+  if (e.target.closest && e.target.closest('.hrow-track')) return;
+  pullStartY = e.touches[0].clientY;
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (pullStartY === null || e.touches.length !== 1) return;
+  if (window.scrollY > 0) { pullDist = 0; movePullInd(0); return; }
+  pullDist = e.touches[0].clientY - pullStartY;
+  movePullInd(pullDist);
+}, { passive: true });
+document.addEventListener('touchend', () => {
+  if (pullStartY !== null && pullDist > 90 &&
+      currentViewName === 'home' && !reelsOpen && $('#detail').hidden &&
+      state.loaded) {
+    homeShuffle = shuffled(state.videos);
+    renderHome();
+    showToast('ランダムに並び替えました');
+  }
+  movePullInd(0);
+  pullStartY = null;
+  pullDist = 0;
+});
+
+/* リール: 先頭スライドで下に引っ張ると並び直して最初から */
+let reelPullStart = null;
+let reelPullDist = 0;
+reelsTrack.addEventListener('touchstart', e => {
+  reelPullStart = null;
+  reelPullDist = 0;
+  if (reelsTrack.scrollTop > 0 || e.touches.length !== 1) return;
+  reelPullStart = e.touches[0].clientY;
+}, { passive: true });
+reelsTrack.addEventListener('touchmove', e => {
+  if (reelPullStart === null || e.touches.length !== 1) return;
+  reelPullDist = e.touches[0].clientY - reelPullStart;
+  if (reelsTrack.scrollTop <= 0) movePullInd(reelPullDist);
+}, { passive: true });
+reelsTrack.addEventListener('touchend', () => {
+  if (reelPullStart !== null && reelPullDist > 90 && reelsTrack.scrollTop <= 0) {
+    openReels();
+    showToast('ランダムに切り替えました');
+  }
+  movePullInd(0);
+  reelPullStart = null;
+  reelPullDist = 0;
 });
