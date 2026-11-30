@@ -521,8 +521,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   overflow-y: auto;
 }
 @keyframes sheetUp {
-  from { transform: translateY(48px); opacity: 0.4; }
-  to { transform: translateY(0); opacity: 1; }
+  from { transform: translateY(48px); }
+  to { transform: translateY(0); }
 }
 .detail-close {
   position: absolute;
@@ -777,8 +777,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     border-bottom: 1px solid var(--border);
   }
   @keyframes sheetUp {
-    from { transform: translate(-50%, 48px); opacity: 0.4; }
-    to { transform: translate(-50%, 0); opacity: 1; }
+    from { transform: translate(-50%, 48px); }
+    to { transform: translate(-50%, 0); }
   }
   .detail-thumb-wrap { border-radius: 22px 22px 0 0; }
 }
@@ -912,7 +912,7 @@ button.tab { appearance: none; -webkit-appearance: none; border: 0; background: 
   border-radius: 999px;
 }
 .reel-stats { margin-top: 0.45rem; color: rgba(255, 255, 255, 0.75); font-size: 0.74rem; }
-.reel-watch { margin-top: 0.7rem; }
+.reel-watch { margin-top: 0.7rem; display: inline-flex; align-items: center; gap: 0.45rem; font-size: 1rem; padding: 0.8rem 1.4rem; }
 .reel-pr { color: rgba(255, 255, 255, 0.6); font-size: 0.68rem; margin: 0.4rem 0 0; }
 .reel-actions {
   position: absolute;
