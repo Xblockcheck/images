@@ -380,6 +380,26 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   font-size: 0.78rem;
   flex: none;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  line-height: 1.5;
+}
+.creator-sub { font-size: 0.72rem; }
+
+/* ---------- クリエイター一覧のタグ絞り込み ---------- */
+.tag-filter {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.4rem;
+  scrollbar-width: none;
+}
+.tag-filter::-webkit-scrollbar { display: none; }
+.tag-filter .chip { flex: none; }
+.chip.active {
+  background: var(--accent-grad);
+  border-color: transparent;
+  color: #fff;
 }
 .tag {
   display: inline-block;
