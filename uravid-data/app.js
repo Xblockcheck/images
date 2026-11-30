@@ -199,6 +199,7 @@ function videoCard(v, rank) {
       '<div class="card-thumb-wrap">' +
         '<img class="card-thumb" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
         rankHtml +
+        '<span class="thumb-play">' + PLAY_SVG + '</span>' +
         '<span class="duration-badge">' + fmtDuration(v.duration) + '</span>' +
       '</div>' +
       '<div class="card-body">' +
@@ -387,6 +388,7 @@ function renderFavorites() {
 
 /* ---------- ルーター ---------- */
 function route() {
+  stopPreview();
   const hash = location.hash.replace(/^#/, '') || '/';
   const parts = hash.split('/').filter(Boolean).map(decodeURIComponent);
   let name = 'home';
@@ -438,6 +440,63 @@ $('#search-form').addEventListener('submit', e => {
   const q = $('#search-input').value.trim();
   if (q) location.hash = '#/search/' + encodeURIComponent(q);
 });
+
+/* ---------- 一覧プレビュー（MissAV式: サムネイルをタップでその場で飛ばし再生） ---------- */
+let preview = null; // { wrap, vid, timer, cardId }
+
+function stopPreview() {
+  if (!preview) return;
+  clearInterval(preview.timer);
+  previewObserver.unobserve(preview.wrap);
+  preview.vid.pause();
+  preview.vid.removeAttribute('src');
+  preview.vid.load();
+  preview.vid.remove();
+  const chip = preview.wrap.querySelector('.preview-chip');
+  if (chip) chip.remove();
+  preview.wrap.classList.remove('previewing');
+  preview = null;
+}
+
+const previewObserver = new IntersectionObserver(entries => {
+  if (!preview) return;
+  for (const en of entries) {
+    if (en.target === preview.wrap && !en.isIntersecting) stopPreview();
+  }
+}, { threshold: 0.15 });
+
+function startPreview(card) {
+  const id = card.dataset.videoId;
+  if (preview && preview.cardId === id) { stopPreview(); return; }
+  const v = state.videos.find(x => x.id === id);
+  if (!v || !(v.previewUrl || v.videoUrl)) return;
+  const wrap = card.querySelector('.card-thumb-wrap');
+  if (!wrap) return;
+  stopPreview();
+  const vid = document.createElement('video');
+  vid.className = 'card-preview-video';
+  vid.src = v.previewUrl || v.videoUrl;
+  vid.muted = true;
+  vid.loop = true;
+  vid.playsInline = true;
+  vid.setAttribute('playsinline', '');
+  vid.autoplay = true;
+  wrap.appendChild(vid);
+  const chip = document.createElement('span');
+  chip.className = 'preview-chip';
+  chip.textContent = 'プレビュー';
+  wrap.appendChild(chip);
+  wrap.classList.add('previewing');
+  let hops = 0;
+  const timer = setInterval(() => {
+    if (!vid.duration || isNaN(vid.duration) || vid.duration < 20) return;
+    hops += 1;
+    try { vid.currentTime = vid.duration * ((hops * 0.18) % 0.85); } catch (e) { /* seek失敗は無視 */ }
+  }, 2400);
+  vid.play().catch(() => {});
+  preview = { wrap, vid, timer, cardId: id };
+  previewObserver.observe(wrap);
+}
 
 /* ---------- 動画詳細 ---------- */
 const detail = $('#detail');
@@ -518,6 +577,7 @@ function fillDetail(v) {
 }
 
 function openDetail(id, thumbEl) {
+  stopPreview();
   const v = state.videos.find(x => x.id === id);
   if (!v) return;
   lastThumbEl = thumbEl || null;
@@ -556,6 +616,11 @@ $('#detail-fav').addEventListener('click', () => {
 document.addEventListener('click', e => {
   const card = e.target.closest('[data-video-id]');
   if (card) {
+    // サムネイル部分のタップはその場プレビュー、それ以外は詳細を開く
+    if (e.target.closest('.card-thumb-wrap') && !card.closest('.detail-sheet')) {
+      startPreview(card);
+      return;
+    }
     openDetail(card.dataset.videoId, card.querySelector('.card-thumb, .mini-thumb'));
     return;
   }
@@ -564,11 +629,107 @@ document.addEventListener('click', e => {
   if (e.target.closest('.detail-sheet a')) closeDetail();
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && reelsOpen) closeReels();
   if (e.key === 'Escape' && !detail.hidden) closeDetail();
   if (e.key === 'Enter') {
     const card = e.target.closest && e.target.closest('[data-video-id]');
     if (card) openDetail(card.dataset.videoId, card.querySelector('.card-thumb, .mini-thumb'));
   }
+});
+
+/* ---------- リール（Instagramリール式: 全画面の縦スワイプフィード） ---------- */
+const reelsEl = $('#reels');
+const reelsTrack = $('#reels-track');
+let reelsOpen = false;
+let reelsMuted = true;
+let reelsObserver = null;
+const SOUND_ON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SOUND_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M16 9l6 6M22 9l-6 6"/></svg>';
+
+function updateSoundBtn() {
+  $('#reels-sound').innerHTML = reelsMuted ? SOUND_OFF_SVG : SOUND_ON_SVG;
+}
+
+function reelSlide(v) {
+  const c = creatorById(v.creatorId) || { name: '', avatar: '', id: '' };
+  const tags = (v.tags || []).slice(0, 3)
+    .map(t => '<span class="reel-tag">#' + esc(t) + '</span>').join('');
+  const watch = v.watchUrl
+    ? '<a class="btn-watch reel-watch" href="' + esc(v.watchUrl) + '" target="_blank" rel="noopener">フル動画を見る</a>' +
+      '<p class="reel-pr">PR: アフィリエイトリンクです</p>'
+    : '';
+  return '<section class="reel-slide">' +
+    '<video class="reel-video" playsinline loop preload="none" poster="' + esc(v.thumb) + '" data-src="' + esc(v.videoUrl || v.previewUrl || '') + '"></video>' +
+    '<div class="reel-grad"></div>' +
+    '<div class="reel-info">' +
+      '<a class="reel-creator" href="#/creator/' + esc(c.id) + '">' +
+        '<img src="' + esc(c.avatar) + '" alt="">' +
+        '<span>' + esc(c.name) + '</span>' +
+      '</a>' +
+      '<p class="reel-title">' + esc(v.title) + '</p>' +
+      (tags ? '<div class="reel-tags">' + tags + '</div>' : '') +
+      '<div class="reel-stats">いいね ' + fmtViews(v.likes || 0) + ' ・ 再生 ' + fmtViews(v.views || 0) + '回</div>' +
+      watch +
+    '</div>' +
+    '<div class="reel-actions">' +
+      '<button type="button" class="reel-fav' + (isFav(v.id) ? ' active' : '') + '" data-fav="' + esc(v.id) + '">' + HEART_SVG + '<span>お気に入り</span></button>' +
+      '<a class="reel-source" href="' + esc(v.sourceUrl) + '" target="_blank" rel="noopener">Xで見る</a>' +
+    '</div>' +
+  '</section>';
+}
+
+function openReels() {
+  if (!state.loaded) { showToast('読み込み中です'); return; }
+  stopPreview();
+  const list = sortVideos(state.videos, 'new');
+  reelsTrack.innerHTML = list.map(reelSlide).join('');
+  reelsEl.hidden = false;
+  reelsOpen = true;
+  document.body.style.overflow = 'hidden';
+  reelsTrack.scrollTop = 0;
+  updateSoundBtn();
+  if (reelsObserver) reelsObserver.disconnect();
+  reelsObserver = new IntersectionObserver(entries => {
+    for (const en of entries) {
+      const vd = en.target.querySelector('video');
+      if (!vd) continue;
+      if (en.intersectionRatio >= 0.6) {
+        if (!vd.src && vd.dataset.src) vd.src = vd.dataset.src;
+        vd.muted = reelsMuted;
+        vd.play().catch(() => {});
+      } else {
+        vd.pause();
+      }
+    }
+  }, { root: reelsTrack, threshold: [0, 0.6, 1] });
+  reelsTrack.querySelectorAll('.reel-slide').forEach(s => reelsObserver.observe(s));
+}
+
+function closeReels() {
+  if (!reelsOpen) return;
+  reelsOpen = false;
+  reelsEl.hidden = true;
+  document.body.style.overflow = '';
+  if (reelsObserver) { reelsObserver.disconnect(); reelsObserver = null; }
+  reelsTrack.querySelectorAll('video').forEach(vd => vd.pause());
+}
+
+$('#tab-reels').addEventListener('click', openReels);
+$('#reels-close').addEventListener('click', closeReels);
+$('#reels-sound').addEventListener('click', () => {
+  reelsMuted = !reelsMuted;
+  reelsTrack.querySelectorAll('video').forEach(vd => { vd.muted = reelsMuted; });
+  updateSoundBtn();
+});
+reelsTrack.addEventListener('click', e => {
+  const favBtn = e.target.closest('[data-fav]');
+  if (favBtn) {
+    const now = toggleFav(favBtn.dataset.fav);
+    favBtn.classList.toggle('active', now);
+    showToast(now ? 'お気に入りに登録しました' : 'お気に入りから外しました');
+    return;
+  }
+  if (e.target.closest('a')) closeReels();
 });
 
 /* ---------- 年齢確認ゲート ---------- */
