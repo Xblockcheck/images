@@ -278,7 +278,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .duration-badge {
   position: absolute;
   right: 6px;
-  bottom: 6px;
+  top: 6px;
   padding: 0.1em 0.45em;
   border-radius: 6px;
   background: var(--badge-bg);
@@ -525,15 +525,16 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .detail-close {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
-  width: 36px;
-  height: 36px;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 12px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: var(--badge-bg);
+  background: rgba(10, 10, 16, 0.72);
+  border: 1px solid var(--border);
   color: #fff;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
 }
 .detail-thumb-wrap {
   position: relative;
@@ -988,3 +989,89 @@ button.tab { appearance: none; -webkit-appearance: none; border: 0; background: 
   from { opacity: 0.95; transform: translate(-50%, -50%) scale(0.8); }
   to { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
 }
+
+/* ---------- FAPXX式カード（縦は縦長・横はワイド、統計はサムネイルに重ねる） ---------- */
+.card-stats {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.1rem 0.55rem 0.4rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 1;
+}
+.card-stats .cs { display: inline-flex; align-items: center; gap: 0.3rem; }
+.card-stats .cs svg { width: 13px; height: 13px; }
+.card-portrait .card-thumb-wrap { aspect-ratio: 3 / 4; }
+.card-wide { grid-column: 1 / -1; }
+.card-wide .card-title { font-size: 0.98rem; }
+@media (min-width: 760px) {
+  .card-wide { grid-column: span 2; }
+}
+
+/* ---------- 人気の横スクロール行 ---------- */
+.hrow-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 1.3rem 0 0.6rem;
+}
+.hrow-more { color: var(--accent-2); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.hrow-second { margin: 1.5rem 0 0.6rem; }
+.hrow-track {
+  display: flex;
+  gap: 0.8rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.2rem;
+}
+.hrow-track::-webkit-scrollbar { display: none; }
+.hcard { flex: 0 0 76%; scroll-snap-align: start; }
+.hcard.card-portrait { flex-basis: 54%; }
+@media (min-width: 760px) {
+  .hcard { flex-basis: 40%; }
+  .hcard.card-portrait { flex-basis: 28%; }
+}
+
+/* ---------- 詳細: すぐ戻れる導線と縦動画 ---------- */
+.sheet-handle {
+  height: 26px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 8px;
+  cursor: grab;
+  touch-action: none;
+}
+.sheet-handle::before {
+  content: '';
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.detail-thumb-wrap.portrait {
+  aspect-ratio: auto;
+  height: min(58vh, 540px);
+  height: min(58dvh, 540px);
+}
+.detail-thumb-wrap.portrait .detail-thumb { object-fit: contain; }
+.detail-thumb-wrap.portrait .detail-video {
+  aspect-ratio: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ---------- リール: 縦動画は画面いっぱい ---------- */
+.reel-video.fill { object-fit: cover; }
