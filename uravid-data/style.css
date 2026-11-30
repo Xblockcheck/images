@@ -1112,8 +1112,7 @@ button.tab {
 .tab-icon { display: block; flex: 0 0 auto; }
 .tab-label { display: block; }
 
-/* ---------- 詳細: サムネイル・動画に焼き込まれた白い縁を少しズームして隠す ---------- */
-.detail-thumb,
-.detail-video {
+/* ---------- 詳細: サムネイルに焼き込まれた白い縁を少しズームして隠す ---------- */
+.detail-thumb {
   transform: scale(1.05);
 }
