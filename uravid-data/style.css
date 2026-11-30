@@ -1091,8 +1091,13 @@ button.tab { appearance: none; -webkit-appearance: none; border: 0; background: 
   border-radius: 999px;
 }
 .reel-stats { margin-top: 0.45rem; color: rgba(255, 255, 255, 0.75); font-size: 0.74rem; }
-.reel-watch {
+.reel-watch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   margin-top: 0.7rem;
+}
+.reel-watch {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -1101,6 +1106,17 @@ button.tab { appearance: none; -webkit-appearance: none; border: 0; background: 
   max-width: 100%;
   box-shadow: 0 4px 14px rgba(255, 45, 85, 0.28);
 }
+.reel-share {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 0.72rem 1rem;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.reel-share svg { width: 16px; height: 16px; fill: currentColor; }
 .reel-pr { color: rgba(255, 255, 255, 0.6); font-size: 0.68rem; margin: 0.4rem 0 0; }
 .reel-actions {
   position: absolute;
