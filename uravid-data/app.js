@@ -202,11 +202,13 @@ function videoCard(v, rank, variant) {
     ? '<span class="rank-badge' + (rank <= 3 ? ' rank-' + rank : '') + '">' + rank + '</span>'
     : '';
   // 縦動画は縦長のまま大きく、横動画は横幅いっぱいのワイドカードにする（FAPXX式・人気表示用）
-  // 'plain' は従来どおりの均一2列カード（新着など）
+  // 'plain' は従来どおりの均一2列カード。'np' は新着用（均一2列＋縦動画だけ縦長）
   const cls = 'card pressable' +
-    (variant === 'plain' ? ' card-plain' : (isPortrait(v) ? ' card-portrait' : ' card-wide')) +
+    (variant === 'plain' ? ' card-plain'
+      : variant === 'np' ? ' card-plain' + (isPortrait(v) ? ' card-portrait' : '')
+      : (isPortrait(v) ? ' card-portrait' : ' card-wide')) +
     (variant === 'h' ? ' hcard' : '');
-  const statsHtml = variant === 'plain' ? '' :
+  const statsHtml = (variant === 'plain' || variant === 'np') ? '' :
     '<div class="card-stats">' +
       '<span class="cs">' + STAT_HEART_SVG + '<span>' + fmtViews(v.likes || 0) + '</span></span>' +
       '<span class="cs">' + STAT_EYE_SVG + '<span>' + fmtViews(v.views || 0) + '</span></span>' +
@@ -244,10 +246,25 @@ function miniCard(v) {
   );
 }
 
-function gridHtml(videos, withRank, plain) {
+function gridHtml(videos, withRank, variant) {
   if (!videos.length) return '<p class="empty">動画がまだありません。</p>';
   return '<div class="grid">' +
-    videos.map((v, i) => videoCard(v, withRank ? i + 1 : null, plain ? 'plain' : undefined)).join('') + '</div>';
+    videos.map((v, i) => videoCard(v, withRank ? i + 1 : null, variant)).join('') + '</div>';
+}
+
+// 縦動画が2列グリッドで孤立しないよう、順番を少し入れ替えて縦動画を2本ずつ並べる
+function pairPortraits(list) {
+  const arr = [...list];
+  for (let i = 0; i < arr.length; i++) {
+    if (!isPortrait(arr[i])) continue;
+    if (i + 1 < arr.length && isPortrait(arr[i + 1])) { i++; continue; }
+    const j = arr.findIndex((v, k) => k > i + 1 && isPortrait(v));
+    if (j === -1) break;
+    const [p] = arr.splice(j, 1);
+    arr.splice(i + 1, 0, p);
+    i++;
+  }
+  return arr;
 }
 
 /* ---------- ビュー描画 ---------- */
@@ -274,7 +291,7 @@ function renderHome() {
     '<div class="hrow-head"><h2 class="section-title">人気の動画</h2><a class="hrow-more pressable" href="#/popular">すべて見る</a></div>' +
     '<div class="hrow-track">' + popular.map(v => videoCard(v, null, 'h')).join('') + '</div>' +
     '<h2 class="section-title hrow-second">新着</h2>' +
-    gridHtml(sorted, false, true)
+    gridHtml(pairPortraits(sorted), false, 'np')
   );
 }
 
@@ -324,7 +341,7 @@ function renderCreator(id) {
       '<p class="creator-bio">' + esc(c.bio) + '</p>' +
       '<p class="page-sub">動画 <strong>' + all.length + '</strong> 本 ・ 総再生数 <strong>' + fmtViews(totalViews) + '</strong> 回</p>' +
       sortBarHtml() +
-      gridHtml(vids, sortMode === 'popular', true)
+      gridHtml(vids, sortMode === 'popular', 'plain')
     );
   };
   rerenderCurrent = draw;
@@ -369,7 +386,7 @@ function renderTag(tag) {
       '<h1 class="page-title blur-in">#' + esc(tag) + '</h1>' +
       '<p class="page-sub">動画 ' + vids.length + ' 本 ・ 総再生数 ' + fmtViews(totalViews) + ' 回</p>' +
       sortBarHtml() +
-      gridHtml(vids, sortMode === 'popular', true)
+      gridHtml(vids, sortMode === 'popular', 'plain')
     );
   };
   rerenderCurrent = draw;
@@ -391,7 +408,7 @@ function renderSearch(q) {
       '<h1 class="page-title blur-in">検索結果</h1>' +
       '<p class="page-sub">「' + esc(q) + '」の検索結果 ' + hits.length + ' 件</p>' +
       sortBarHtml() +
-      (hits.length ? gridHtml(vids, sortMode === 'popular', true) : '<p class="empty">見つかりませんでした。別の言葉で試してみてください。</p>')
+      (hits.length ? gridHtml(vids, sortMode === 'popular', 'plain') : '<p class="empty">見つかりませんでした。別の言葉で試してみてください。</p>')
     );
   };
   rerenderCurrent = draw;
@@ -408,7 +425,7 @@ function renderFavorites() {
   setView(
     '<h1 class="page-title blur-in">お気に入り</h1>' +
     '<p class="page-sub">この端末に保存した動画です（' + vids.length + ' 本）</p>' +
-    (vids.length ? gridHtml(vids, false, true)
+    (vids.length ? gridHtml(vids, false, 'plain')
       : '<p class="empty">まだお気に入りがありません。動画を開いてハートを押すと、ここに保存されます。</p>')
   );
 }
