@@ -207,16 +207,19 @@ function videoCard(v, rank, variant) {
   // 縦サムネイルはぼかし背景の上に全体表示する（FAPXXランキング式）。詳細では縦のまま
   // 'plain' は従来どおりの均一2列カード。'np' は新着用（均一2列＋縦動画だけ縦長で2本ずつ）
   const portrait = isPortrait(v);
-  const fit = portrait && variant !== 'plain' && variant !== 'np';
+  const fit = portrait && variant !== 'plain' && variant !== 'np' && variant !== 'new';
+  // 'new'（新着）は全カード同じ16/9枠に統一し、縦動画はぼかし背景＋全体表示で揃える
+  const fitCell = portrait && variant === 'new';
   const cls = 'card pressable' +
     (variant === 'plain' ? ' card-plain'
       : variant === 'np' ? ' card-plain' + (portrait ? ' card-portrait' : '')
+      : variant === 'new' ? ' card-plain' + (fitCell ? ' card-fitcell' : '')
       : fit ? ' card-fit' : ' card-wide') +
     (variant === 'h' ? ' hcard' : '');
-  const bgHtml = fit
+  const bgHtml = (fit || fitCell)
     ? '<img class="card-thumb-bg" src="' + esc(v.thumb) + '" alt="" aria-hidden="true" loading="lazy">'
     : '';
-  const statsHtml = (variant === 'plain' || variant === 'np') ? '' :
+  const statsHtml = (variant === 'plain' || variant === 'np' || variant === 'new') ? '' :
     '<div class="card-stats">' +
       '<span class="cs">' + STAT_HEART_SVG + '<span>' + fmtViews(v.likes || 0) + '</span></span>' +
       '<span class="cs">' + STAT_EYE_SVG + '<span>' + fmtViews(v.views || 0) + '</span></span>' +
@@ -300,7 +303,7 @@ function renderHome() {
     '<div class="hrow-head"><h2 class="section-title">人気の動画</h2><a class="hrow-more pressable" href="#/popular">すべて見る</a></div>' +
     '<div class="hrow-track">' + popular.map(v => videoCard(v, null, 'h')).join('') + '</div>' +
     '<h2 class="section-title hrow-second">新着</h2>' +
-    gridHtml(pairPortraits(sorted), false, 'np')
+    gridHtml(sorted, false, 'new')
   );
 }
 
