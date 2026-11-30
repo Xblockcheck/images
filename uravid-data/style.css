@@ -1098,6 +1098,8 @@ button.tab { appearance: none; -webkit-appearance: none; border: 0; background: 
 }
 .card-fit .card-thumb { object-fit: contain; }
 .card-fit .card-preview-video { object-fit: contain; background: transparent; }
+.card-fitcell .card-thumb { object-fit: contain; }
+.card-fitcell .card-preview-video { object-fit: contain; background: transparent; }
 
 /* ---------- 下部タブのサイズ統一（リールだけボタン要素でズレていた） ---------- */
 .tab {
