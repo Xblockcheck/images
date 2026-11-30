@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="uravid">
 <title>uravid - 動画まとめ</title>
-<link rel="stylesheet" href="css/style.css?v=20261130ab">
+<link rel="stylesheet" href="css/style.css?v=20261130ac">
 </head>
 <body>
 
@@ -30,12 +30,17 @@
       このサイトには成人向けコンテンツへのリンクが含まれます。<br>
       18歳以上の方のみご利用いただけます。
     </p>
-    <p class="age-question">あなたは18歳以上ですか？</p>
-    <div class="age-buttons">
+    <p class="age-question" id="age-question">あなたは18歳以上ですか？</p>
+    <div class="age-buttons" id="age-buttons">
       <button id="age-yes" class="btn btn-primary pressable" type="button">18歳以上です</button>
       <button id="age-no" class="btn btn-ghost pressable" type="button">18歳未満です</button>
     </div>
-    <p class="age-note">「18歳以上です」を押すと、確認済みの状態を30日間このブラウザに保存します（Cookie）。</p>
+    <p class="age-note" id="age-note">「18歳以上です」を押すと、確認済みの状態を30日間このブラウザに保存します（Cookie）。</p>
+    <div id="age-recos" hidden>
+      <p class="age-question">おすすめのクリエイター</p>
+      <div id="age-reco-list"></div>
+      <button id="age-enter" class="btn btn-primary pressable" type="button">トップへ入る</button>
+    </div>
   </div>
 </div>
 
@@ -130,6 +135,7 @@
         <div class="stat-cell"><strong id="detail-views">0</strong><span>再生</span></div>
         <div class="stat-cell"><strong id="detail-posted">-</strong><span>投稿</span></div>
       </div>
+      <p id="detail-watching" class="watching-now" hidden></p>
 
       <div id="detail-tags" class="detail-tags"></div>
 
@@ -149,6 +155,7 @@
       </div>
 
       <a id="detail-source" class="btn btn-ghost btn-wide pressable" href="#" target="_blank" rel="noopener">投稿元（X）で見る</a>
+      <button id="detail-share" class="btn btn-ghost btn-wide pressable" type="button">Xでシェア</button>
     </div>
   </div>
 </div>
@@ -163,6 +170,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=20261130ab"></script>
+<script src="js/app.js?v=20261130ac"></script>
 </body>
 </html>
