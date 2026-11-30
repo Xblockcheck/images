@@ -199,7 +199,6 @@ function videoCard(v, rank) {
       '<div class="card-thumb-wrap">' +
         '<img class="card-thumb" src="' + esc(v.thumb) + '" alt="' + esc(v.title) + '" loading="lazy">' +
         rankHtml +
-        '<span class="thumb-play">' + PLAY_SVG + '</span>' +
         '<span class="duration-badge">' + fmtDuration(v.duration) + '</span>' +
       '</div>' +
       '<div class="card-body">' +
