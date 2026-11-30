@@ -178,11 +178,13 @@ function sortVideos(list, mode) {
 let sortMode = 'popular';
 let rerenderCurrent = null;
 
-function sortBarHtml() {
+function sortBarHtml(active, excludeLikes) {
+  const cur = active || sortMode;
   const btn = (mode, label) =>
-    '<button type="button" class="sort-btn pressable' + (sortMode === mode ? ' active' : '') +
+    '<button type="button" class="sort-btn pressable' + (cur === mode ? ' active' : '') +
     '" data-sort="' + mode + '">' + label + '</button>';
-  return '<div class="sortbar">' + btn('popular', '人気順') + btn('new', '新着順') + btn('likes', 'いいね順') + '</div>';
+  return '<div class="sortbar">' + btn('popular', '人気順') + btn('new', '新着順') +
+    (excludeLikes ? '' : btn('likes', 'いいね順')) + '</div>';
 }
 
 /* ---------- カード描画 ---------- */
@@ -334,7 +336,9 @@ function renderCreator(id) {
   const c = creatorById(id);
   if (!c) { rerenderCurrent = null; setView('<p class="empty">クリエイターが見つかりませんでした。</p>'); return; }
   const draw = () => {
-    const vids = sortVideos(state.videos.filter(v => v.creatorId === id), sortMode);
+    // クリエイターページには「いいね順」を出さない（他ページで選択中でも人気順に寄せる）
+    const mode = sortMode === 'likes' ? 'popular' : sortMode;
+    const vids = sortVideos(state.videos.filter(v => v.creatorId === id), mode);
     const all = state.videos.filter(v => v.creatorId === id);
     const totalViews = all.reduce((sum, v) => sum + (v.views || 0), 0);
     const tags = (c.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('');
@@ -347,8 +351,8 @@ function renderCreator(id) {
       '</div>' +
       '<p class="creator-bio">' + esc(c.bio) + '</p>' +
       '<p class="page-sub">動画 <strong>' + all.length + '</strong> 本 ・ 総再生数 <strong>' + fmtViews(totalViews) + '</strong> 回</p>' +
-      sortBarHtml() +
-      gridHtml(vids, sortMode === 'popular', 'plain')
+      sortBarHtml(mode, true) +
+      gridHtml(vids, mode === 'popular', 'plain')
     );
   };
   rerenderCurrent = draw;
@@ -525,7 +529,7 @@ const previewObserver = new IntersectionObserver(entries => {
 
 function startPreview(card) {
   const id = card.dataset.videoId;
-  if (previews.has(id)) { stopPreviewById(id); return; }
+  if (previews.has(id)) return;
   const v = state.videos.find(x => x.id === id);
   if (!v || !(v.previewUrl || v.videoUrl)) return;
   const wrap = card.querySelector('.card-thumb-wrap');
@@ -722,9 +726,13 @@ $('#detail-fav').addEventListener('click', () => {
 document.addEventListener('click', e => {
   const card = e.target.closest('[data-video-id]');
   if (card) {
-    // サムネイル部分のタップはその場プレビュー、それ以外は詳細を開く
+    // サムネイル部分のタップはその場プレビュー、プレビュー中のタップは詳細を開く
     if (e.target.closest('.card-thumb-wrap') && !card.closest('.detail-sheet')) {
-      startPreview(card);
+      if (previews.has(card.dataset.videoId)) {
+        openDetail(card.dataset.videoId, card.querySelector('.card-thumb, .mini-thumb'));
+      } else {
+        startPreview(card);
+      }
       return;
     }
     openDetail(card.dataset.videoId, card.querySelector('.card-thumb, .mini-thumb'));
