@@ -585,28 +585,32 @@ function fillDetail(v) {
   const c = creatorById(v.creatorId) || { name: '', avatar: '', id: '' };
   currentDetailId = v.id;
   const img = $('#detail-thumb');
-  const vid = $('#detail-video');
+  // プレーヤーは開くたびに新しい要素を作る（要素を使い回すと読み込みが止まる事象があったため、
+  // テストで再生が確認できた組み立て方式に合わせる）
+  const oldVid = $('#detail-video');
+  if (oldVid) oldVid.remove();
   // 縦動画は縦のまま全体が写る枠にする
-  const wrap = vid.closest('.detail-thumb-wrap');
+  const wrap = img.closest('.detail-thumb-wrap');
   if (wrap) wrap.classList.toggle('portrait', isPortrait(v));
   // 動画URLがあるものはサイト内で再生、無いものはサムネイル表示
   if (v.videoUrl) {
     img.hidden = true;
     $('#detail-duration').hidden = true;
-    vid.hidden = false;
+    const vid = document.createElement('video');
+    vid.id = 'detail-video';
+    vid.className = 'detail-video';
+    vid.setAttribute('controls', '');
+    vid.setAttribute('playsinline', '');
+    vid.setAttribute('preload', 'metadata');
+    vid.setAttribute('referrerpolicy', 'no-referrer');
     vid.poster = v.thumb;
-    if (vid.getAttribute('src') !== v.videoUrl) vid.src = v.videoUrl;
-    // 高画質版が読めない場合は軽量版に自動で切り替える
+    vid.src = v.videoUrl;
+    // 主URLが読めない場合は軽量版に自動で切り替える
     vid.onerror = () => {
-      if (vid.getAttribute('src') && v.previewUrl && vid.src.indexOf(v.previewUrl) === -1) {
-        vid.src = v.previewUrl;
-      }
+      if (v.previewUrl && vid.src.indexOf(v.previewUrl) === -1) vid.src = v.previewUrl;
     };
+    wrap.appendChild(vid);
   } else {
-    vid.pause();
-    vid.removeAttribute('src');
-    vid.load();
-    vid.hidden = true;
     img.hidden = false;
     $('#detail-duration').hidden = false;
     img.src = v.thumb;
@@ -682,9 +686,7 @@ function openDetail(id, thumbEl) {
 
 function closeDetail() {
   const vid = $('#detail-video');
-  vid.pause();
-  vid.removeAttribute('src');
-  vid.load();
+  if (vid) { vid.pause(); vid.remove(); }
   detail.hidden = true;
   document.body.style.overflow = '';
   currentDetailId = null;
