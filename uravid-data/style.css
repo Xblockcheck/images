@@ -44,6 +44,8 @@ body {
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -140,10 +142,13 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .shake { animation: shake 0.5s ease both; border-color: var(--accent) !important; }
 
 /* ---------- ヘッダー ---------- */
-.site-header {
+/* ヘッダー＋検索バーを1つのstickyブロックにして、高さ計算なしで密着させる */
+.topbar {
   position: sticky;
   top: 0;
   z-index: 40;
+}
+.site-header {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -167,9 +172,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 
 /* ---------- 検索バー ---------- */
 .searchbar {
-  position: sticky;
-  top: calc(52px + env(safe-area-inset-top));
-  z-index: 39;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -179,6 +182,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   background: var(--header-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
 }
 .search-icon { width: 18px; height: 18px; color: var(--muted); flex: none; margin-left: 0.7rem; position: absolute; }
 .search-input {
@@ -188,7 +192,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 0.92rem;
+  font-size: 16px; /* 16px未満だとiOSがフォーカス時に自動ズームしてレイアウトがズレる */
   outline: none;
 }
 .search-input:focus { border-color: var(--accent); }
@@ -509,6 +513,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   padding-bottom: calc(1.2rem + env(safe-area-inset-bottom));
   animation: sheetUp 0.32s cubic-bezier(0.32, 0.72, 0.24, 1) both;
   max-height: 94vh;
+  max-height: 94dvh;
   overflow-y: auto;
 }
 @keyframes sheetUp {
@@ -634,6 +639,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   display: flex;
   gap: 0.6rem;
   overflow-x: auto;
+  max-width: 100%;
   padding-bottom: 0.4rem;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -736,4 +742,34 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------- 端末サイズ別の調整 ---------- */
+/* 狭い画面（小型Android・旧iPhone等）: ヘッダーを詰めてはみ出しを防ぐ */
+@media (max-width: 420px) {
+  .site-header { gap: 0.6rem; padding-left: 0.8rem; padding-right: 0.8rem; }
+  .site-header .logo { font-size: 1.25rem; }
+  .header-stats { gap: 0.55rem; font-size: 0.7rem; }
+  .header-stats strong { font-size: 0.85rem; }
+  .view { padding-left: 0.7rem; padding-right: 0.7rem; }
+  .grid { gap: 0.8rem 0.55rem; }
+  .tab { font-size: 0.6rem; }
+  .detail-body { padding: 0.9rem 0.9rem 0; }
+}
+/* PC・タブレット: 詳細シートを中央のカードとして浮かせる */
+@media (min-width: 760px) {
+  .detail-sheet {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(640px, calc(100vw - 48px));
+    bottom: 24px;
+    border-radius: 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  @keyframes sheetUp {
+    from { transform: translate(-50%, 48px); opacity: 0.4; }
+    to { transform: translate(-50%, 0); opacity: 1; }
+  }
+  .detail-thumb-wrap { border-radius: 22px 22px 0 0; }
 }
