@@ -1122,3 +1122,7 @@ button.tab {
 .detail-thumb {
   transform: scale(1.05);
 }
+
+/* ---------- 長いグリッドの描画を軽くする（画面外カードの描画スキップ） ---------- */
+.grid .card { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+#grid-sentinel { height: 1px; }
