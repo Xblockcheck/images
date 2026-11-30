@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="uravid">
 <title>uravid - 動画まとめ</title>
-<link rel="stylesheet" href="css/style.css?v=20261130m">
+<link rel="stylesheet" href="css/style.css?v=20261130n">
 </head>
 <body>
 
@@ -93,8 +93,9 @@
 <!-- ===== 動画詳細オーバーレイ ===== -->
 <div id="detail" class="detail" hidden>
   <div class="detail-backdrop" data-close></div>
+  <button class="detail-close pressable" type="button" data-close aria-label="閉じる">✕</button>
   <div class="detail-sheet" role="dialog" aria-modal="true">
-    <button class="detail-close pressable" type="button" data-close aria-label="閉じる">✕</button>
+    <div class="sheet-handle" id="sheet-handle" aria-hidden="true"></div>
     <div class="detail-thumb-wrap">
       <img id="detail-thumb" class="detail-thumb" alt="">
       <video id="detail-video" class="detail-video" controls playsinline preload="none" referrerpolicy="no-referrer" hidden></video>
@@ -159,6 +160,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=20261130m"></script>
+<script src="js/app.js?v=20261130n"></script>
 </body>
 </html>
