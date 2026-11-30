@@ -32,7 +32,7 @@
 /* ---------- ベース ---------- */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; touch-action: manipulation; }
 
 body {
   margin: 0;
@@ -308,6 +308,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   font-weight: 700;
   line-height: 1.4;
   margin: 0 0 0.3rem;
+  min-height: 2.47rem; /* 常に2行分の高さを確保してカードの大きさを揃える */
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -693,6 +694,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   font-weight: 600;
   line-height: 1.35;
   margin: 0.35rem 0 0;
+  min-height: 1.95rem; /* 2行分を確保して大きさを揃える */
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
