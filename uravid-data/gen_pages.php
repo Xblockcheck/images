@@ -90,6 +90,9 @@ foreach ($videos as $v) {
   foreach (array_slice($same, 0, 6) as $o) {
     $rel .= '<div class="cell"><a href="/v/' . e($o['id']) . '.html"><img src="' . e($o['thumb']) . '" alt="' . e($o['title']) . '" loading="lazy">' . e($o['title']) . '</a></div>';
   }
+  $ogimg = file_exists(__DIR__ . '/img/og/' . $v['id'] . '.jpg')
+    ? 'https://uravid.com/img/og/' . $v['id'] . '.jpg'
+    : $v['thumb'];
   $watch = '';
   if (!empty($v['watchUrl'])) {
     $watch = '<a class="btn2" href="' . e($v['watchUrl']) . '" rel="sponsored noopener" target="_blank">myfansで続きを見る</a><p class="note">PR: 外部サイト myfans の販売ページへ移動します</p>';
@@ -102,9 +105,10 @@ foreach ($videos as $v) {
     . '<meta property="og:type" content="video.other">'
     . '<meta property="og:title" content="' . e($pageTitle) . '">'
     . '<meta property="og:description" content="' . e($desc) . '">'
-    . '<meta property="og:image" content="' . e($v['thumb']) . '">'
+    . '<meta property="og:image" content="' . e($ogimg) . '">'
     . '<meta property="og:url" content="https://uravid.com/v/' . e($v['id']) . '.html">'
     . '<meta name="twitter:card" content="summary_large_image">'
+    . '<meta name="twitter:image" content="' . e($ogimg) . '">'
     . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
     . '<script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>'
     . '<style>' . $css . '</style></head><body><div class="wrap">'
