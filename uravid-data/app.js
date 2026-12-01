@@ -1577,8 +1577,16 @@ reelsTrack.addEventListener('waiting', e => {
 }, true);
 
 /* ---------- アクセス計測（自前ビーコン、外部サービス不使用） ---------- */
+var URAVID_ADMIN = false;
+try {
+  var aqs = new URLSearchParams(location.search);
+  if (aqs.get('admin') === '1') { document.cookie = 'uravid_admin=1; max-age=31536000; path=/'; localStorage.setItem('uravid_admin', '1'); }
+  if (aqs.get('admin') === 'off') { document.cookie = 'uravid_admin=; max-age=0; path=/'; localStorage.removeItem('uravid_admin'); }
+  URAVID_ADMIN = localStorage.getItem('uravid_admin') === '1';
+} catch (e) {}
 function trackHit(t, v, q, extra) {
   try {
+    if (URAVID_ADMIN) return;
     var isFirst = !sessionStorage.getItem('uv_pv');
     if (t === 'pv') sessionStorage.setItem('uv_pv', '1');
     var payload = JSON.stringify({
@@ -1603,12 +1611,17 @@ document.addEventListener('play', function (e) {
   var el = e.target;
   if (el && el.tagName === 'VIDEO' && el.dataset && el.dataset.vid) trackHit('play', el.dataset.vid);
 }, true);
+var clickLastByVid = {};
 document.addEventListener('click', function (e) {
   var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
   if (!a) return;
   var h = a.getAttribute('href') || '';
   if (h.indexOf('mfco.link') !== -1 || h.indexOf('myfans.jp') !== -1) {
-    trackHit('click', (typeof currentDetailId !== 'undefined' && currentDetailId) ? currentDetailId : '');
+    var cvid = (typeof currentDetailId !== 'undefined' && currentDetailId) ? currentDetailId : '';
+    var cnow = Date.now();
+    if (cvid && clickLastByVid[cvid] && cnow - clickLastByVid[cvid] < 30000) return;
+    if (cvid) clickLastByVid[cvid] = cnow;
+    trackHit('click', cvid);
   }
 }, true);
 /* 視聴完了率（25/50/75/90%到達を動画ごとに1回ずつ記録） */
