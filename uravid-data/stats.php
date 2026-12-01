@@ -6,12 +6,12 @@ header('Content-Type: application/json; charset=utf-8');
 $day = isset($_GET['d']) ? preg_replace('/[^0-9\-]/', '', (string)$_GET['d']) : gmdate('Y-m-d', time() + 9 * 3600);
 $file = dirname(__DIR__) . '/uravid_logs/hits-' . $day . '.log';
 $out = array('day' => $day, 'pv' => 0, 'visitors' => 0, 'plays' => 0, 'clicks' => 0,
-             'favs' => 0, 'lpv' => 0, 'top_lpv' => array(), 'lpv_medium' => array(), 'top_videos' => array(), 'top_faved' => array(), 'top_clicked' => array(),
+             'favs' => 0, 'wants' => 0, 'lpv' => 0, 'top_lpv' => array(), 'lpv_medium' => array(), 'top_videos' => array(), 'top_faved' => array(), 'top_wanted' => array(), 'top_clicked' => array(),
              'top_searches' => array(), 'zero_searches' => array(),
              'prog' => array('25' => 0, '50' => 0, '75' => 0, '90' => 0),
              'referrers' => array(), 'routes' => array());
 if (is_file($file)) {
-    $users = array(); $plays = array(); $lpvBy = array(); $lpvMed = array(); $refs = array(); $routes = array(); $faved = array(); $clicksBy = array(); $searches = array(); $zeroS = array();
+    $users = array(); $plays = array(); $lpvBy = array(); $lpvMed = array(); $refs = array(); $routes = array(); $faved = array(); $wanted = array(); $clicksBy = array(); $searches = array(); $zeroS = array();
     $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $ln) {
         $e = json_decode($ln, true);
@@ -39,6 +39,9 @@ if (is_file($file)) {
         } elseif ($e['t'] === 'fav') {
             $out['favs']++;
             if (!empty($e['v'])) $faved[$e['v']] = (isset($faved[$e['v']]) ? $faved[$e['v']] : 0) + 1;
+        } elseif ($e['t'] === 'want') {
+            $out['wants']++;
+            if (!empty($e['v'])) $wanted[$e['v']] = (isset($wanted[$e['v']]) ? $wanted[$e['v']] : 0) + 1;
         } elseif ($e['t'] === 'prog') {
             $qk = isset($e['q']) ? (string)(int)$e['q'] : '';
             if (isset($out['prog'][$qk])) $out['prog'][$qk]++;
@@ -53,6 +56,10 @@ if (is_file($file)) {
     $tf = array();
     foreach ($faved as $id => $cnt) { $tf[] = array('id' => $id, 'count' => $cnt); if (count($tf) >= 10) break; }
     $out['top_faved'] = $tf;
+    arsort($wanted);
+    $tw = array();
+    foreach ($wanted as $id => $cnt) { $tw[] = array('id' => $id, 'count' => $cnt); if (count($tw) >= 10) break; }
+    $out['top_wanted'] = $tw;
     arsort($clicksBy);
     $tc = array();
     foreach ($clicksBy as $id => $cnt) { $tc[] = array('id' => $id, 'count' => $cnt); if (count($tc) >= 10) break; }
