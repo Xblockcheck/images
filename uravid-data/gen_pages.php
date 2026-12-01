@@ -36,6 +36,20 @@ function rankPage($title, $desc, $body, $css) {
     . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a></p>'
     . '</div></body></html>';
 }
+function plainPage($title, $desc, $body, $css) {
+  return '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+    . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    . '<title>' . e($title) . '</title>'
+    . '<meta name="description" content="' . e($desc) . '">'
+    . '<meta name="referrer" content="no-referrer">'
+    . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
+    . '<style>' . $css . '</style></head><body><div class="wrap">'
+    . '<a class="brand" href="https://uravid.com/">uravid</a>'
+    . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+    . $body
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a></p>'
+    . '</div></body></html>';
+}
 $css = 'body{margin:0;background:#050508;color:#f2f2f5;font-family:sans-serif;line-height:1.7}'
   . '.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}'
   . 'a{color:#ff5c7a}.brand{font-weight:700;font-size:20px;color:#fff;text-decoration:none}'
@@ -328,6 +342,42 @@ $svHtml = rankPage('X動画保存ランキング｜みんなが保存する人�
   . rankList(array_slice($savedList, 0, 30), $cmap), $css);
 file_put_contents($base . '/ranking/saved.html', $svHtml);
 $urls[] = 'https://uravid.com/ranking/saved.html';
+if (!is_dir($base . '/platform')) mkdir($base . '/platform', 0755, true);
+if (!is_dir($base . '/guide')) mkdir($base . '/guide', 0755, true);
+$mfCreators = array();
+foreach ($creators as $c) {
+  $mine = array();
+  foreach ($videos as $v) { if ($v['creatorId'] === $c['id']) { $mine[] = $v; } }
+  $hasMf = false;
+  foreach ($mine as $v) { if (!empty($v['watchUrl']) && (strpos($v['watchUrl'], 'myfans') !== false || strpos($v['watchUrl'], 'mfco.link') !== false)) { $hasMf = true; break; } }
+  if ($hasMf) {
+    $tot = 0; foreach ($mine as $v) { $tot += $v['views']; }
+    $mfCreators[] = array('c' => $c, 'n' => count($mine), 'total' => $tot);
+  }
+}
+usort($mfCreators, function ($a, $b) { return ($b['c']['followers'] ?? 0) - ($a['c']['followers'] ?? 0); });
+$mfBody = '<h1>myfansで人気の裏垢クリエイター</h1><p class="meta">uravidで紹介中のmyfansクリエイター ' . count($mfCreators) . '人</p>'
+  . '<p>myfansは、Xで活動する素人クリエイターがフル動画を販売しているプラットフォームです。uravidでは、myfansで動画を販売しているクリエイターをフォロワー数の多い順に紹介しています。各クリエイターのページから、Xに投稿されたプレビュー動画を無料で見られます。</p>';
+foreach (array_slice($mfCreators, 0, 30) as $mc) {
+  $cc = $mc['c'];
+  $mfBody .= '<p><a href="/c/' . e($cc['id']) . '.html">' . e($cc['name']) . '</a> <span class="meta">フォロワー ' . number_format($cc['followers']) . '人 / 動画 ' . $mc['n'] . '本 / 総再生数 ' . number_format($mc['total']) . '回</span></p>';
+}
+$mfHtml = plainPage('myfansの人気クリエイター一覧｜裏垢女子・素人クリエイター紹介｜uravid',
+  'myfansでフル動画を販売している人気裏垢クリエイターの一覧。フォロワー数順に紹介。プレビューはuravidで無料で見られます。', $mfBody, $css);
+file_put_contents($base . '/platform/myfans.html', $mfHtml);
+$urls[] = 'https://uravid.com/platform/myfans.html';
+$gdBody = '<h1>MissAVが見れない・開けないときの原因と対処法</h1>'
+  . '<p class="meta">最終更新: ' . date('Y年n月j日', $nowT) . '</p>'
+  . '<p>MissAVが突然見れなくなった場合、よくある原因は次の3つです。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">1. ドメインの変更</h2><p>MissAVはドメイン（URL）が頻繁に変わることで知られています。以前のURLをブックマークしていると、そのままでは開けません。ただし、検索結果に出てくる「新しいドメイン」をうたうサイトには偽サイトや広告だらけのミラーサイトも多く、安易にアクセスするのはおすすめできません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">2. 接続先のブロックや障害</h2><p>プロバイダやネットワーク側の制限、サイト側のサーバー障害でも開けなくなります。時間をおいても直らない場合は、サイト側の問題の可能性が高いです。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">3. 安全に見るための代替方法</h2><p>見たい動画の出演者・クリエイターが公式に販売しているページ（myfansやFANZAなど）なら、画質も安定していて安全です。uravidでは、Xで活動する素人クリエイター本人が投稿した動画を毎日紹介していて、プレビューを無料で見られます。フル動画は各クリエイターの公式販売ページへのリンクから視聴できます。</p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>'
+  . '<p class="note">uravidはMissAVとは関係のない独立したサイトです。このページは一般的な原因と対処法の解説です。</p>';
+$gdHtml = plainPage('MissAVが見れない・開けないときの原因と対処法｜uravid',
+  'MissAVが見れない、開けないときのよくある原因（ドメイン変更・ブロック・障害）と、安全な代替の見方を解説します。', $gdBody, $css);
+file_put_contents($base . '/guide/missav.html', $gdHtml);
+$urls[] = 'https://uravid.com/guide/missav.html';
 $newCs = array();
 foreach ($creators as $c) {
   $mine = array();
@@ -399,7 +449,7 @@ foreach ($urls as $u) {
   $pr = '0.5';
   if ($u === 'https://uravid.com/') $pr = '1.0';
   elseif (strpos($u, '/ranking/') !== false) $pr = '0.9';
-  elseif (strpos($u, '/t/') !== false) $pr = '0.8';
+  elseif (strpos($u, '/t/') !== false || strpos($u, '/platform/') !== false || strpos($u, '/guide/') !== false) $pr = '0.8';
   elseif (strpos($u, '/c/') !== false) $pr = '0.7';
   elseif (strpos($u, '/v/') !== false) $pr = '0.6';
   $sm .= '<url><loc>' . e($u) . '</loc><priority>' . $pr . '</priority></url>' . "\n";
