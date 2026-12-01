@@ -4,7 +4,12 @@ $raw = file_get_contents('php://input');
 $d = json_decode($raw, true);
 if (!$d || !isset($d['t'])) { http_response_code(400); exit; }
 $t = preg_replace('/[^a-z]/', '', (string)$d['t']);
-if (!in_array($t, array('pv', 'play', 'click'), true)) { http_response_code(400); exit; }
+if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog'), true)) { http_response_code(400); exit; }
+$q = 0;
+if ($t === 'prog' && isset($d['q'])) {
+    $qi = (int)$d['q'];
+    if (in_array($qi, array(25, 50, 75, 90), true)) $q = $qi;
+}
 $p = isset($d['p']) ? substr(preg_replace('/[^\x20-\x7E]/', '', (string)$d['p']), 0, 120) : '';
 $v = isset($d['v']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['v']), 0, 40) : '';
 $ref = '';
@@ -19,6 +24,6 @@ $uid = substr(hash('sha256', $ip . '|' . $ua . '|' . $day . '|uravid-salt'), 0, 
 $logDir = dirname(__DIR__) . '/uravid_logs';
 if (!is_dir($logDir)) { @mkdir($logDir, 0700, true); }
 $file = $logDir . '/hits-' . $day . '.log';
-$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'r' => $ref, 'u' => $uid)) . "\n";
+$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'r' => $ref, 'u' => $uid, 'q' => $q)) . "\n";
 @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
 http_response_code(204);
