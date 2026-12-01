@@ -1467,3 +1467,8 @@ button.tab {
 
 /* Round6: footer add-to-homescreen button */
 .footer-add-btn { background: none; border: none; color: #ff5c7a; font-size: 13px; cursor: pointer; padding: 0; text-decoration: underline; }
+
+/* Round7: want button + today's pick */
+.want-btn { display: block; margin: 10px auto 2px; background: #17171f; color: #f2f2f5; border: 1px solid #2a2a35; border-radius: 999px; padding: 9px 22px; font-size: 13px; cursor: pointer; }
+.want-btn.on { background: linear-gradient(90deg, #ff2d55, #8a3ffc); border-color: transparent; color: #fff; font-weight: 700; }
+.today-pick { max-width: 560px; }
