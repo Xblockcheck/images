@@ -758,6 +758,7 @@ function startPreview(card) {
     stopPreviewById(previews.keys().next().value);
   }
   const vid = document.createElement('video');
+  vid.dataset.vid = id;
   vid.className = 'card-preview-video';
   vid.referrerPolicy = 'no-referrer'; // X CDNはReferer付きだと403を返すため必須
   vid.src = v.previewUrl || v.videoUrl;
@@ -816,6 +817,7 @@ function fillDetail(v) {
     img.hidden = true;
     $('#detail-duration').hidden = true;
     const vid = document.createElement('video');
+    vid.dataset.vid = v.id;
     vid.id = 'detail-video';
     vid.className = 'detail-video';
     vid.setAttribute('controls', '');
@@ -1022,7 +1024,7 @@ function reelSlide(v) {
     '</div>' +
     (v.watchUrl ? '<p class="reel-pr">PR：この先はクリエイターの販売ページで続きが見られます</p>' : '');
   return '<section class="reel-slide">' +
-    '<video class="reel-video' + (isPortrait(v) ? ' fill' : '') + '" playsinline loop preload="none" referrerpolicy="no-referrer" poster="' + esc(v.thumb) + '" data-src="' + esc(v.previewUrl || v.videoUrl || '') + '"></video>' +
+    '<video class="reel-video' + (isPortrait(v) ? ' fill' : '') + '" playsinline loop preload="none" referrerpolicy="no-referrer" poster="' + esc(v.thumb) + '" data-vid="' + esc(v.id) + '" data-src="' + esc(v.previewUrl || v.videoUrl || '') + '"></video>' +
     '<img class="reel-poster' + (isPortrait(v) ? ' fill' : '') + '" src="' + esc(v.thumb) + '" alt="" aria-hidden="true">' +
     '<div class="reel-grad"></div>' +
     '<div class="reel-info">' +
@@ -1317,4 +1319,38 @@ reelsTrack.addEventListener('waiting', e => {
   const slide = vd.closest('.reel-slide');
   const img = slide && slide.querySelector('.reel-poster');
   if (img) img.classList.remove('hide');
+}, true);
+
+/* ---------- アクセス計測（自前ビーコン、外部サービス不使用） ---------- */
+function trackHit(t, v) {
+  try {
+    var isFirst = !sessionStorage.getItem('uv_pv');
+    if (t === 'pv') sessionStorage.setItem('uv_pv', '1');
+    var payload = JSON.stringify({
+      t: t,
+      p: location.hash || '#/',
+      v: v || '',
+      r: (t === 'pv' && isFirst) ? (document.referrer || '') : ''
+    });
+    var url = '/track.php';
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
+    } else {
+      fetch(url, { method: 'POST', body: payload, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(function () {});
+    }
+  } catch (e) {}
+}
+trackHit('pv');
+window.addEventListener('hashchange', function () { trackHit('pv'); });
+document.addEventListener('play', function (e) {
+  var el = e.target;
+  if (el && el.tagName === 'VIDEO' && el.dataset && el.dataset.vid) trackHit('play', el.dataset.vid);
+}, true);
+document.addEventListener('click', function (e) {
+  var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+  if (!a) return;
+  var h = a.getAttribute('href') || '';
+  if (h.indexOf('mfco.link') !== -1 || h.indexOf('myfans.jp') !== -1) {
+    trackHit('click', (typeof currentDetailId !== 'undefined' && currentDetailId) ? currentDetailId : '');
+  }
 }, true);
