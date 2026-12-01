@@ -74,7 +74,7 @@ foreach ($videos as $v) {
     . $watch
     . ($rel ? '<h2 style="font-size:16px;margin-top:28px">' . e($cname) . 'の他の動画</h2><div class="grid">' . $rel . '</div>' : '')
     . '<p class="note">出典: X（' . e($c['handle'] ?? '') . '）の投稿を紹介しています。動画の権利は各クリエイターに帰属します。</p>'
-    .  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/v/' . $v['id'] . '.html', $html);
   $keep_v[$v['id'] . '.html'] = true;
@@ -119,7 +119,7 @@ foreach ($creators as $c) {
     . '<div>' . $tagLinks . '</div>'
     . '<a class="btn" href="https://uravid.com/#/creator/' . e($c['id']) . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
-    .  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/c/' . $c['id'] . '.html', $html);
   $keep_c[$c['id'] . '.html'] = true;
@@ -157,7 +157,7 @@ foreach ($tagMap as $t => $list) {
     . '<p class="meta">動画 ' . count($list) . '本 / 総再生数 ' . number_format($ttotal) . '回</p>'
     . '<a class="btn" href="https://uravid.com/#/tag/' . $enc . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
-    .  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/t/' . $t . '.html', $html);
   $keep_t[$t . '.html'] = true;
@@ -177,7 +177,7 @@ $idxHtml = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
   . '<a class="brand" href="https://uravid.com/">uravid</a>'
   . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
   . '<h1>タグ一覧</h1><div>' . $tagLinksIdx . '</div>'
-  .  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
+  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
     . '</div></body></html>';
 file_put_contents($base . '/tags.html', $idxHtml);
 $urls[] = 'https://uravid.com/tags.html';
