@@ -92,7 +92,7 @@ foreach ($videos as $v) {
   }
   $watch = '';
   if (!empty($v['watchUrl'])) {
-    $watch = '<a class="btn2" href="' . e($v['watchUrl']) . '" rel="sponsored noopener" target="_blank">フル動画を見る</a><p class="note">PR: リンク先はクリエイターの公式販売ページです</p>';
+    $watch = '<a class="btn2" href="' . e($v['watchUrl']) . '" rel="sponsored noopener" target="_blank">myfansで続きを見る</a><p class="note">PR: 外部サイト myfans の販売ページへ移動します</p>';
   }
   $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -119,6 +119,7 @@ foreach ($videos as $v) {
     . $watch
     . ($rel ? '<h2 style="font-size:16px;margin-top:28px">' . e($cname) . 'の他の動画</h2><div class="grid">' . $rel . '</div>' : '')
     . '<p class="note">出典: X（' . e($c['handle'] ?? '') . '）の投稿を紹介しています。動画の権利は各クリエイターに帰属します。</p>'
+    . '<script src="/js/lpv.js" data-v="' . e($v['id']) . '" defer></script>'
     . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/v/' . $v['id'] . '.html', $html);
@@ -591,7 +592,7 @@ $urls[] = 'https://uravid.com/privacy.html';
 $tmBody = '<h1>利用規約</h1>'
   . '<p>この利用規約は、uravid（以下「当サイト」）の利用条件を定めるものです。</p>'
   . '<h2 style="font-size:16px;margin-top:24px">年齢制限</h2><p>当サイトは成人向けコンテンツへのリンクを含みます。18歳未満の方は利用できません。</p>'
-  . '<h2 style="font-size:16px;margin-top:24px">コンテンツについて</h2><p>当サイトは動画ファイルを保持せず、各プラットフォームへのリンクとサムネイルのみを掲載しています。動画の視聴・購入はリンク先の各サービスの規約に従ってください。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">コンテンツについて</h2><p>当サイトは動画ファイルを保持せず、各プラットフォームへのリンクとサムネイルのみを掲載しています。動画の視聴・購入はリンク先の各サービスの規約に従ってください。当サイトのリンクの一部にはアフィリエイト（PR）が含まれます。</p>'
   . '<h2 style="font-size:16px;margin-top:24px">禁止事項</h2><p>当サイトのコンテンツの無断転載、自動化された手段による大量アクセス、その他法令に違反する行為を禁止します。</p>'
   . '<h2 style="font-size:16px;margin-top:24px">免責</h2><p>リンク先の内容・サービスについて当サイトは責任を負いません。掲載情報の正確性には努めますが、完全性を保証するものではありません。</p>'
   . '<h2 style="font-size:16px;margin-top:24px">権利者の方へ</h2><p>掲載の削除をご希望の場合は<a href="/removal.html">削除申請窓口</a>からご連絡ください。</p>';
