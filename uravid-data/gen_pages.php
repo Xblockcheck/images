@@ -47,7 +47,7 @@ function plainPage($title, $desc, $body, $css) {
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
     . $body
-    . '<h2 style="font-size:16px;margin-top:28px">ガイド・特集</h2><p><a href="/guide/shiroto.html">素人動画の探し方</a> ／ <a href="/guide/hamedori.html">ハメ撮り動画の探し方</a> ／ <a href="/guide/uraaka.html">裏垢女子の探し方</a> ／ <a href="/guide/missav.html">MissAVが見れないとき</a> ／ <a href="/guide/xvideos.html">XVideosで探す方法</a> ／ <a href="/guide/pornhub.html">Pornhubで探す方法</a> ／ <a href="/guide/thisav.html">ThisAVについて</a> ／ <a href="/platform/fanza.html">FANZA同人の探し方</a> ／ <a href="/platform/myfans.html">myfansクリエイター一覧</a> ／ <a href="/list/short.html">短い動画</a> ／ <a href="/list/long.html">長めの動画</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">ガイド・特集</h2><p><a href="/guide/shiroto.html">素人動画の探し方</a> ／ <a href="/guide/hamedori.html">ハメ撮り動画の探し方</a> ／ <a href="/guide/uraaka.html">裏垢女子の探し方</a> ／ <a href="/guide/missav.html">MissAVが見れないとき</a> ／ <a href="/guide/xvideos.html">XVideosで探す方法</a> ／ <a href="/guide/pornhub.html">Pornhubで探す方法</a> ／ <a href="/guide/thisav.html">ThisAVについて</a> ／ <a href="/platform/fanza.html">FANZA同人の探し方</a> ／ <a href="/platform/myfans.html">myfansクリエイター一覧</a> ／ <a href="/list/short.html">短い動画</a> ／ <a href="/list/long.html">長めの動画</a> ／ <a href="/list/classics.html">懐かしの人気動画</a></p>'
     . '<p class="meta"><a href="/removal.html">削除申請窓口</a> ／ <a href="/privacy.html">プライバシーポリシー</a> ／ <a href="/terms.html">利用規約</a></p>'
     . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
     . '</div></body></html>';
@@ -77,6 +77,12 @@ foreach ($videos as $v) {
   $title = $v['title']; $cname = $c['name'];
   $pageTitle = $title . '｜' . $cname . '｜uravid';
   $desc = $cname . 'の動画「' . $title . '」。再生数' . number_format($v['views']) . '回。uravidで紹介中。Japanese amateur creator videos, updated daily on uravid.';
+  $cmax = 0; foreach ($videos as $vv) { if ($vv['creatorId'] === $v['creatorId'] && $vv['views'] > $cmax) $cmax = $vv['views']; }
+  $above = 0; foreach ($videos as $vv) { if ($vv['views'] > $v['views']) $above++; }
+  $popParts = array();
+  if ($cmax > 0 && $v['views'] >= $cmax) $popParts[] = $cname . 'で一番再生されている動画です';
+  if ($above < count($videos) * 0.1) $popParts[] = 'uravid全体で上位10%の再生数です';
+  $popLabel = $popParts ? '<p class="meta">' . implode('。', $popParts) . '</p>' : '';
   $tags = array_slice($v['tags'] ?? array(), 0, 6);
   $tagLinks = '';
   foreach ($tags as $t) { $tagLinks .= '<a class="tag" href="https://uravid.com/#/tag/' . e(urlencode($t)) . '">' . e($t) . '</a>'; }
@@ -126,6 +132,7 @@ foreach ($videos as $v) {
     . '<h1>' . e($title) . '</h1>'
     . '<p class="meta">クリエイター: <a href="/c/' . e($c['id']) . '.html">' . e($cname) . '</a>（' . e($c['handle'] ?? '') . '）</p>'
     . '<p class="meta">再生数 ' . number_format($v['views']) . '回 / いいね ' . number_format($v['likes']) . ' / 長さ ' . dur($v['duration']) . ' / 投稿日 ' . e(substr($v['postedAt'], 0, 10)) . '</p>'
+    . $popLabel
     . '<div>' . $tagLinks . '</div>'
     . '<a class="btn" href="https://uravid.com/#/video/' . e($v['id']) . '">uravidで動画を見る</a>'
     . $watch
@@ -587,6 +594,13 @@ $urls[] = 'https://uravid.com/list/short.html';
 $loBody = '<h1>長めの動画（10分以上）の人気一覧</h1><p class="meta">10分以上の動画 ' . count($long) . '本から再生数順に紹介</p>' . rankList(array_slice($long, 0, 30), $cmap);
 file_put_contents($base . '/list/long.html', rankPage('長めの動画（10分以上）人気一覧｜uravid', '10分以上の長めの素人動画の人気一覧。再生数順に30本紹介します。', $loBody, $css));
 $urls[] = 'https://uravid.com/list/long.html';
+$classics = array();
+$cutoff = date('Y-m-d', time() - 30 * 86400);
+foreach ($videos as $v) { if (substr($v['postedAt'], 0, 10) <= $cutoff) $classics[] = $v; }
+usort($classics, function ($a, $b) { return $b['views'] - $a['views']; });
+$clBody = '<h1>懐かしの人気動画（公開から30日以上）</h1><p class="meta">公開から30日以上たった動画 ' . count($classics) . '本から再生数順に紹介</p>' . rankList(array_slice($classics, 0, 30), $cmap);
+file_put_contents($base . '/list/classics.html', rankPage('懐かしの人気動画（公開から30日以上）｜uravid', '公開から30日以上たっても再生され続けている素人動画の人気一覧。再生数順に30本紹介します。', $clBody, $css));
+$urls[] = 'https://uravid.com/list/classics.html';
 $rmBody = '<h1>削除申請窓口（権利者の方へ）</h1>'
   . '<p>uravidは、クリエイター本人がX（旧Twitter）に投稿した動画へのリンクとサムネイルのみを掲載しており、動画ファイル自体は保持していません。掲載内容について、権利者ご本人または代理人の方から削除のご要望がある場合は、下記の方法でご連絡ください。確認のうえ、速やかに対応します。</p>'
   . '<h2 style="font-size:16px;margin-top:24px">ご連絡方法</h2>'
@@ -612,6 +626,22 @@ $tmBody = '<h1>利用規約</h1>'
   . '<h2 style="font-size:16px;margin-top:24px">権利者の方へ</h2><p>掲載の削除をご希望の場合は<a href="/removal.html">削除申請窓口</a>からご連絡ください。</p>';
 file_put_contents($base . '/terms.html', plainPage('利用規約｜uravid', 'uravidの利用規約。年齢制限、コンテンツ、禁止事項について。', $tmBody, $css));
 $urls[] = 'https://uravid.com/terms.html';
+// Round7: per-video completion rates from analytics logs (last 30 days) -> data/completion.json
+$compPlays = array(); $comp90 = array();
+$logDir = dirname(__DIR__) . '/uravid_logs';
+for ($i = 0; $i < 30; $i++) {
+  $lf = $logDir . '/hits-' . gmdate('Y-m-d', time() + 9 * 3600 - $i * 86400) . '.log';
+  if (!file_exists($lf)) continue;
+  foreach (file($lf, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+    $e2 = json_decode($line, true);
+    if (!$e2 || empty($e2['v'])) continue;
+    if ($e2['t'] === 'play') $compPlays[$e2['v']] = (isset($compPlays[$e2['v']]) ? $compPlays[$e2['v']] : 0) + 1;
+    elseif ($e2['t'] === 'prog' && (int)($e2['q'] ?? 0) === 90) $comp90[$e2['v']] = (isset($comp90[$e2['v']]) ? $comp90[$e2['v']] : 0) + 1;
+  }
+}
+$comp = array();
+foreach ($compPlays as $vid => $n) { if ($n >= 3) $comp[$vid] = round((isset($comp90[$vid]) ? $comp90[$vid] : 0) / $n, 3); }
+file_put_contents($base . '/data/completion.json', json_encode($comp, JSON_UNESCAPED_UNICODE));
 // Round6: internal-link block (popular tags) injected into all generated pages
 $tagNavLinks = array();
 foreach (array_slice($sortedTags, 0, 8) as $tn) { $tagNavLinks[] = '<a href="/t/' . urlencode($tn) . '.html">' . e($tn) . '</a>'; }
