@@ -1190,6 +1190,7 @@ function enterApp() {
   gate.hidden = true;
   app.hidden = false;
   route();
+  setTimeout(maybeShowPwaBanner, 1500);
   if (!state.loaded) {
     loadData()
       .then(() => route())
@@ -1235,6 +1236,43 @@ $('#age-no').addEventListener('click', () => {
   card.classList.add('shake');
   showToast('18歳未満の方はご利用いただけません', true);
 });
+
+/* ---------- ホーム画面に追加（PWA）案内 ---------- */
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (Cookie.get(AGE_COOKIE)) setTimeout(maybeShowPwaBanner, 1500);
+});
+function isStandalone() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+}
+function maybeShowPwaBanner() {
+  if (isStandalone()) return;
+  try { if (localStorage.getItem('uravid_pwa_dismissed')) return; } catch (e) { return; }
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (!isIOS && !deferredInstallPrompt) return;
+  if (document.querySelector('.pwa-banner')) return;
+  const el = document.createElement('div');
+  el.className = 'pwa-banner';
+  el.innerHTML = '<div class="pwa-banner-text"><strong>uravidをホーム画面に追加</strong><span>' +
+    (isIOS ? '共有ボタンから「ホーム画面に追加」を選ぶと、アプリのように開けます' : '追加するとアプリのようにすぐ開けます') +
+    '</span></div>' +
+    (isIOS ? '' : '<button type="button" class="pwa-banner-btn pressable">追加する</button>') +
+    '<button type="button" class="pwa-banner-close" aria-label="閉じる">×</button>';
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  const dismiss = () => { el.remove(); try { localStorage.setItem('uravid_pwa_dismissed', '1'); } catch (e) { /* noop */ } };
+  el.querySelector('.pwa-banner-close').addEventListener('click', dismiss);
+  const btn = el.querySelector('.pwa-banner-btn');
+  if (btn) btn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) { dismiss(); return; }
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch (e) { /* noop */ }
+    deferredInstallPrompt = null;
+    dismiss();
+  });
+}
 
 /* ---------- 引っ張ってランダム切り替え（新着＆リール） ----------
    画面の一番上で下に引っ張ると、動画の並びがランダムに切り替わる */
