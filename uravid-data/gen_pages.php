@@ -22,7 +22,7 @@ function rankList($list, $cmap) {
   return $h;
 }
 function rankPage($title, $desc, $body, $css) {
-  $nav = '<p class="meta"><a href="/ranking/weekly.html">週間ランキング</a> ／ <a href="/ranking/monthly.html">月間ランキング</a> ／ <a href="/ranking/rising.html">急上昇</a> ／ <a href="/ranking/new.html">新人クリエイター特集</a></p>';
+  $nav = '<p class="meta"><a href="/ranking/weekly.html">週間ランキング</a> ／ <a href="/ranking/monthly.html">月間ランキング</a> ／ <a href="/ranking/rising.html">急上昇</a> ／ <a href="/ranking/saved.html">保存ランキング</a> ／ <a href="/ranking/new.html">新人クリエイター特集</a></p>';
   return '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($title) . '</title>'
@@ -315,6 +315,19 @@ $riHtml = rankPage('急上昇動画ランキング｜uravid',
   . rankList(array_slice($riseList, 0, 30), $cmap), $css);
 file_put_contents($base . '/ranking/rising.html', $riHtml);
 $urls[] = 'https://uravid.com/ranking/rising.html';
+$savedList = $videos;
+usort($savedList, function ($a, $b) {
+  $sa = ($a['views'] ?? 0) + ($a['likes'] ?? 0) * 40;
+  $sb = ($b['views'] ?? 0) + ($b['likes'] ?? 0) * 40;
+  return $sb <=> $sa;
+});
+$svHtml = rankPage('X動画保存ランキング｜みんなが保存する人気動画TOP30｜uravid',
+  'X（旧Twitter）の裏垢動画で「保存される」人気動画をランキング。再生数といいね数から集計した、保存したくなるエロ動画TOP30です。',
+  '<h1>X動画 保存ランキング</h1><p class="meta">集計: 全' . count($videos) . '本 / 再生数といいね数から算出</p>'
+  . '<p>Xで投稿された裏垢動画の中から、「あとで見返したくて保存される」タイプの人気動画をランキングにしました。再生数といいね数の合計から集計しています。uravidでは動画のダウンロード保存はできませんが、各動画はそのままプレビュー再生できて、気に入った動画はお気に入りに保存して自分のリストで見返せます。フル動画はクリエイターの公式販売ページで視聴できます。</p>'
+  . rankList(array_slice($savedList, 0, 30), $cmap), $css);
+file_put_contents($base . '/ranking/saved.html', $svHtml);
+$urls[] = 'https://uravid.com/ranking/saved.html';
 $newCs = array();
 foreach ($creators as $c) {
   $mine = array();
@@ -395,4 +408,4 @@ $sm .= '</urlset>';
 file_put_contents($base . '/sitemap.xml', $sm);
 file_put_contents($base . '/robots.txt', "User-agent: *\nAllow: /\nSitemap: https://uravid.com/sitemap.xml\n");
 header('Content-Type: application/json');
-echo json_encode(array('videos' => count($keep_v), 'creators' => count($keep_c), 'tags' => count($keep_t), 'ranking' => 4, 'sitemap_urls' => count($urls), 'feed_items' => min(50, count($videos))));
+echo json_encode(array('videos' => count($keep_v), 'creators' => count($keep_c), 'tags' => count($keep_t), 'ranking' => 5, 'sitemap_urls' => count($urls), 'feed_items' => min(50, count($videos))));
