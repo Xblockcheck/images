@@ -378,6 +378,53 @@ $gdHtml = plainPage('MissAVが見れない・開けないときの原因と対�
   'MissAVが見れない、開けないときのよくある原因（ドメイン変更・ブロック・障害）と、安全な代替の見方を解説します。', $gdBody, $css);
 file_put_contents($base . '/guide/missav.html', $gdHtml);
 $urls[] = 'https://uravid.com/guide/missav.html';
+$fzBody = '<h1>FANZA同人で素人動画を探す方法</h1>'
+  . '<p>FANZA同人は、DMMが運営する同人・素人作品の販売プラットフォームです。プロのAVとは違い、個人のクリエイターが自分で撮影・編集した作品を販売しているのが特徴で、X（旧Twitter）で活動している裏垢クリエイターが販売先として使うことも多いジャンルです。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">探し方のコツ</h2>'
+  . '<p>1. ジャンル検索で「素人」「投稿」「ハメ撮り」などのキーワードを組み合わせる<br>2. 新着順でチェックすると、個人クリエイターの新作が見つかりやすい<br>3. セール（半額キャンペーンなど）が頻繁にあるので、気になる作品はお気に入りに入れて待つのも手</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">買う前にプレビューで確かめる</h2>'
+  . '<p>FANZA同人の作品ページのサンプルは短めです。uravidでは、Xで活動する素人クリエイター本人が投稿したプレビュー動画を毎日紹介しています。気になるクリエイターの雰囲気を先に確かめてから、公式の販売ページでフル動画を買う、という使い方がおすすめです。</p>'
+  . '<p><a class="btn" href="/platform/myfans.html">myfansの人気クリエイター一覧</a></p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>';
+$fzHtml = plainPage('FANZA同人の探し方｜素人・同人動画のおすすめ検索方法｜uravid',
+  'FANZA同人で素人動画を探す方法を解説。ジャンル検索のコツと、買う前にXのプレビューで確かめる方法を紹介します。', $fzBody, $css);
+file_put_contents($base . '/platform/fanza.html', $fzHtml);
+$urls[] = 'https://uravid.com/platform/fanza.html';
+$xvBody = '<h1>XVideosで日本人の素人動画を探す方法</h1>'
+  . '<p>XVideosは世界最大級の動画投稿サイトですが、日本語でそのまま検索しても海外の動画ばかりが表示されがちです。日本人の素人動画を探すには、探し方にコツがあります。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">日本語キーワードで探す</h2>'
+  . '<p>検索窓に日本語のキーワード（例: 素人、ハメ撮り、個人撮影、カップル）を入れると、日本の投稿者の動画に絞れます。ローマ字（amateur、japanese）との組み合わせも有効です。新着順に切り替えると、最近投稿された動画から探せます。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">X発のクリエイターという選択肢</h2>'
+  . '<p>最近は、X（旧Twitter）の裏アカウントで活動する素人クリエイターが増えています。短いプレビュー動画をXに投稿し、フル動画はmyfansなどの公式ページで販売するスタイルです。uravidでは、そうしたクリエイター本人がXに投稿した動画を毎日まとめて紹介しています。日本人クリエイターだけを効率よく探したい場合は、こちらが近道です。</p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>'
+  . '<p class="note">uravidはXVideosとは関係のない独立したサイトです。</p>';
+$xvHtml = plainPage('XVideosで日本人の素人動画を探す方法｜検索のコツ｜uravid',
+  'XVideosで日本人の素人動画を探す方法を解説。日本語キーワード検索のコツと、X発の裏垢クリエイターという選択肢を紹介します。', $xvBody, $css);
+file_put_contents($base . '/guide/xvideos.html', $xvHtml);
+$urls[] = 'https://uravid.com/guide/xvideos.html';
+$phBody = '<h1>Pornhubで日本人の動画を探す方法</h1>'
+  . '<p>Pornhubで日本人の動画を探すときは、英語検索が基本になります。「japanese」のカテゴリやタグから入るのが確実で、さらに「amateur」「homemade」などのタグを組み合わせると個人投稿の動画に絞れます。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">認証済みモデルを探す</h2>'
+  . '<p>Pornhubには本人が運営する認証済みモデルのチャンネルがあります。チャンネルページから投稿動画を時系列で追えるので、気に入った投稿者を見つけたらチャンネル登録しておくと新作を見逃しません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">日本人クリエイターはX発が増えている</h2>'
+  . '<p>日本の素人クリエイターは、PornhubよりもX（旧Twitter）とmyfansの組み合わせで活動している人が多いのが実情です。uravidでは、Xで活動する素人クリエイター本人が投稿した動画を毎日紹介しています。日本人の個人撮影動画を探している場合は、あわせてチェックしてみてください。</p>'
+  . '<p><a class="btn" href="/platform/myfans.html">myfansの人気クリエイター一覧</a></p>'
+  . '<p class="note">uravidはPornhubとは関係のない独立したサイトです。</p>';
+$phHtml = plainPage('Pornhubで日本人の動画を探す方法｜タグと認証モデルの使い方｜uravid',
+  'Pornhubで日本人の動画を探す方法を解説。japaneseカテゴリとamateurタグの使い方、認証済みモデルの探し方を紹介します。', $phBody, $css);
+file_put_contents($base . '/guide/pornhub.html', $phHtml);
+$urls[] = 'https://uravid.com/guide/pornhub.html';
+$taBody = '<h1>ThisAVが見れない理由と代わりの見方</h1>'
+  . '<p class="meta">最終更新: ' . date('Y年n月j日', $nowT) . '</p>'
+  . '<p>ThisAVは2023年に閉鎖されました。現在、以前のURLにアクセスしてもサイトは表示されません（ドメインは現在、FANZAを運営するDMM側が保有しています）。検索結果に出てくる「ThisAV」を名乗るサイトは無関係のミラーサイト等なので、利用はおすすめできません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">代わりに見る方法</h2>'
+  . '<p>見たい動画の出演者・クリエイターが公式に販売しているページ（myfansやFANZAなど）なら、安全に視聴できます。uravidでは、Xで活動する素人クリエイター本人が投稿した動画を毎日紹介していて、プレビューを無料で見られます。フル動画は各クリエイターの公式販売ページへのリンクから視聴できます。</p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>'
+  . '<p class="note">uravidはThisAVとは関係のない独立したサイトです。</p>';
+$taHtml = plainPage('ThisAVが見れない理由と代わりの見方｜uravid',
+  'ThisAVが見れない理由（2023年に閉鎖）と、安全な代替の見方を解説します。公式販売ページとuravidの紹介動画への案内です。', $taBody, $css);
+file_put_contents($base . '/guide/thisav.html', $taHtml);
+$urls[] = 'https://uravid.com/guide/thisav.html';
 $newCs = array();
 foreach ($creators as $c) {
   $mine = array();
