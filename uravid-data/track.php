@@ -4,7 +4,7 @@ $raw = file_get_contents('php://input');
 $d = json_decode($raw, true);
 if (!$d || !isset($d['t'])) { http_response_code(400); exit; }
 $t = preg_replace('/[^a-z]/', '', (string)$d['t']);
-if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog'), true)) { http_response_code(400); exit; }
+if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog', 'search'), true)) { http_response_code(400); exit; }
 $q = 0;
 if ($t === 'prog' && isset($d['q'])) {
     $qi = (int)$d['q'];
@@ -24,6 +24,11 @@ $uid = substr(hash('sha256', $ip . '|' . $ua . '|' . $day . '|uravid-salt'), 0, 
 $logDir = dirname(__DIR__) . '/uravid_logs';
 if (!is_dir($logDir)) { @mkdir($logDir, 0700, true); }
 $file = $logDir . '/hits-' . $day . '.log';
-$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'r' => $ref, 'u' => $uid, 'q' => $q)) . "\n";
+$sq = ''; $sn = -1;
+if ($t === 'search') {
+    $sq = isset($d['s']) ? mb_substr(preg_replace('/[\x00-\x1F\x7F]/', '', (string)$d['s']), 0, 60) : '';
+    $sn = isset($d['n']) ? max(0, min(9999, (int)$d['n'])) : -1;
+}
+$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'r' => $ref, 'u' => $uid, 'q' => $q, 's' => $sq, 'n' => $sn)) . "\n";
 @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
 http_response_code(204);
