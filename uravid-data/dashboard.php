@@ -134,4 +134,26 @@ foreach ($rows as $id => $pc) {
 </table>
 <h2>視聴完了率（直近7日）</h2>
 <p>25%: <?php echo $week['prog'][25]; ?> / 50%: <?php echo $week['prog'][50]; ?> / 75%: <?php echo $week['prog'][75]; ?> / 90%: <?php echo $week['prog'][90]; ?></p>
+<h2>問題報告（最新20件）</h2>
+<?php
+$repFile = $logDir . '/reports.log';
+$reps = array();
+if (is_file($repFile)) {
+    $lines = file($repFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach (array_reverse(array_slice($lines, -20)) as $ln) {
+        $e = json_decode($ln, true);
+        if ($e && isset($e['v'])) $reps[] = $e;
+    }
+}
+if ($reps) {
+    echo '<table><tr><th>日時</th><th>動画</th><th>種類</th><th>内容</th></tr>';
+    foreach ($reps as $e) {
+        $t2 = isset($title[$e['v']]) ? $title[$e['v']] : '';
+        echo '<tr><td>' . he($e['ts']) . '</td><td><a href="/v/' . he($e['v']) . '.html">' . he($e['v']) . '</a> ' . he(mb_substr($t2, 0, 24)) . '</td><td>' . he($e['reason']) . '</td><td>' . he(mb_substr(isset($e['detail']) ? $e['detail'] : '', 0, 80)) . '</td></tr>';
+    }
+    echo '</table>';
+} else {
+    echo '<p class="small">まだ報告はありません</p>';
+}
+?>
 </body></html>
