@@ -657,11 +657,12 @@ function route() {
   else if (parts[0] === 'creator' && parts[1]) name = 'creator';
   else if (parts[0] === 'favorites') name = 'favorites';
   else if (parts[0] === 'search') name = 'search';
+  else if (parts[0] === 'video' && parts[1]) name = 'video';
 
   document.querySelectorAll('.tab').forEach(t => {
     const r = t.dataset.route;
     t.classList.toggle('active',
-      (name === 'home' && r === 'home') ||
+      ((name === 'home' || name === 'video') && r === 'home') ||
       (name === 'popular' && r === 'popular') ||
       ((name === 'tags' || name === 'tag') && r === 'tags') ||
       ((name === 'creators' || name === 'creator') && r === 'creators') ||
@@ -683,6 +684,7 @@ function route() {
     if (input && document.activeElement !== input) input.value = q;
     renderSearch(q);
   }
+  else if (name === 'video') { renderHome(); if (state.loaded) openDetail(parts[1]); }
   else renderHome();
 }
 window.addEventListener('hashchange', route);
