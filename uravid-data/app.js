@@ -298,6 +298,7 @@ function videoCard(v, rank, variant) {
           '<img class="avatar-sm" decoding="async" src="' + esc(c.avatar) + '" alt="">' +
           '<span class="card-creator" data-creator-link="' + esc(v.creatorId) + '">' + esc(c.name) + '</span>' +
           favHtml +
+          '<button type="button" class="card-share" data-cshare="' + esc(v.id) + '" aria-label="Xでシェア">' + SHARE_SVG + '</button>' +
         '</div>' +
         '<div class="card-stats-line">' +
           '<span class="csl-views">' + fmtViews(v.views) + '回再生</span>' +
@@ -607,7 +608,7 @@ function renderCreator(id) {
       (mom.last7 ? ' ・ 直近7日で <strong>' + mom.last7 + '</strong> 本投稿' : '') + '</p>' +
       '<a class="btn btn-primary creator-watch pressable" href="' + esc(watchUrl) + '" target="_blank" rel="noopener">フル動画を見る</a>' +
       (isSales ? '<p class="creator-pr">PR：この先はクリエイターの販売ページで続きが見られます</p>' : '') +
-      '<button type="button" class="btn btn-ghost creator-share pressable" data-share="' + esc(c.name + 'の動画まとめ | uravid') + '" data-url="https://uravid.com/">Xでシェア</button>' +
+      '<button type="button" class="btn btn-ghost creator-share pressable" data-share="' + esc(c.name + 'の動画まとめ | uravid') + '" data-url="https://uravid.com/c/' + esc(c.id) + '.html">Xでシェア</button>' +
       '<button type="button" class="btn btn-ghost creator-favc pressable" data-favc="' + esc(c.id) + '">' + (isFavCreator(c.id) ? 'お気に入りクリエイター登録済み（タップで解除）' : 'お気に入りクリエイターに登録') + '</button>' +
       top5Html +
       sortBarHtml(mode, true) +
@@ -1038,7 +1039,7 @@ $('#detail-share').addEventListener('click', () => {
   const v = state.videos.find(x => x.id === currentDetailId);
   if (!v) return;
   const url = 'https://x.com/intent/tweet?text=' + encodeURIComponent(v.title + ' | uravid') +
-    '&url=' + encodeURIComponent('https://uravid.com/');
+    '&url=' + encodeURIComponent('https://uravid.com/v/' + v.id + '.html');
   window.open(url, '_blank', 'noopener');
 });
 
@@ -1048,6 +1049,15 @@ document.addEventListener('click', e => {
     const now = toggleFavCreator(favcBtn.dataset.favc);
     showToast(now ? 'お気に入りクリエイターに登録しました' : 'お気に入りクリエイターから外しました');
     if (rerenderCurrent) rerenderCurrent();
+    return;
+  }
+  const cshBtn = e.target.closest('[data-cshare]');
+  if (cshBtn) {
+    const sv2 = state.videos.find(x => x.id === cshBtn.dataset.cshare);
+    if (sv2) {
+      window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(sv2.title + ' | uravid') +
+        '&url=' + encodeURIComponent('https://uravid.com/v/' + sv2.id + '.html'), '_blank', 'noopener');
+    }
     return;
   }
   const favBtn = e.target.closest('[data-fav]');
@@ -1256,7 +1266,7 @@ reelsTrack.addEventListener('click', e => {
     const sv = state.videos.find(x => x.id === shBtn.dataset.rshare);
     if (sv) {
       window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(sv.title + ' | uravid') +
-        '&url=' + encodeURIComponent('https://uravid.com/'), '_blank', 'noopener');
+        '&url=' + encodeURIComponent('https://uravid.com/v/' + sv.id + '.html'), '_blank', 'noopener');
     }
     return;
   }
