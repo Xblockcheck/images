@@ -47,6 +47,8 @@ function plainPage($title, $desc, $body, $css) {
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
     . $body
+    . '<h2 style="font-size:16px;margin-top:28px">ガイド・特集</h2><p><a href="/guide/shiroto.html">素人動画の探し方</a> ／ <a href="/guide/hamedori.html">ハメ撮り動画の探し方</a> ／ <a href="/guide/uraaka.html">裏垢女子の探し方</a> ／ <a href="/guide/missav.html">MissAVが見れないとき</a> ／ <a href="/guide/xvideos.html">XVideosで探す方法</a> ／ <a href="/guide/pornhub.html">Pornhubで探す方法</a> ／ <a href="/guide/thisav.html">ThisAVについて</a> ／ <a href="/platform/fanza.html">FANZA同人の探し方</a> ／ <a href="/platform/myfans.html">myfansクリエイター一覧</a> ／ <a href="/list/short.html">短い動画</a> ／ <a href="/list/long.html">長めの動画</a></p>'
+    . '<p class="meta"><a href="/removal.html">削除申請窓口</a> ／ <a href="/privacy.html">プライバシーポリシー</a> ／ <a href="/terms.html">利用規約</a></p>'
     . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
     . '</div></body></html>';
 }
@@ -162,6 +164,7 @@ foreach ($creators as $c) {
     . '<meta property="og:image" content="' . e($c['avatar']) . '">'
     . '<meta property="og:url" content="https://uravid.com/c/' . e($c['id']) . '.html">'
     . '<meta name="twitter:card" content="summary">'
+    . '<link rel="alternate" type="application/rss+xml" title="' . e($c['name']) . 'の新着動画" href="https://uravid.com/feed/creator-' . e($c['id']) . '.xml">'
     . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
     . '<style>' . $css . '</style></head><body><div class="wrap">'
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
@@ -224,6 +227,7 @@ foreach ($tagMap as $t => $list) {
     . '<meta property="og:description" content="' . e($desc) . '">'
     . '<meta property="og:url" content="https://uravid.com/t/' . $enc . '.html">'
     . '<meta name="twitter:card" content="summary">'
+    . '<link rel="alternate" type="application/rss+xml" title="' . e($t) . 'の新着動画" href="https://uravid.com/feed/tag-' . $enc . '.xml">'
     . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
     . '<script type="application/ld+json">' . json_encode($ldTag, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>'
     . '<style>' . $css . '</style></head><body><div class="wrap">'
@@ -519,6 +523,80 @@ foreach (array_slice($byDate, 0, 50) as $v) {
 }
 $feed .= "</channel>\n</rss>";
 file_put_contents($base . '/feed.xml', $feed);
+if (!is_dir($base . '/feed')) mkdir($base . '/feed', 0755, true);
+$keep_feed = array();
+$mkFeed = function ($chTitle, $chLink, $chDesc, $items) use ($cmap) {
+  $x = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+    . '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">' . "\n<channel>\n"
+    . '<title>' . e($chTitle) . '</title>' . "\n"
+    . '<link>' . e($chLink) . '</link>' . "\n"
+    . '<description>' . e($chDesc) . '</description>' . "\n"
+    . '<language>ja</language>' . "\n";
+  foreach ($items as $v) {
+    $fc = $cmap[$v['creatorId']] ?? array('name' => '');
+    $x .= '<item><title>' . e($v['title']) . '｜' . e($fc['name']) . '</title>'
+      . '<link>https://uravid.com/v/' . e($v['id']) . '.html</link>'
+      . '<guid isPermaLink="true">https://uravid.com/v/' . e($v['id']) . '.html</guid>'
+      . '<pubDate>' . date('r', strtotime($v['postedAt'])) . '</pubDate>'
+      . '<description>' . e($fc['name'] . 'の動画。再生数' . number_format($v['views']) . '回。') . '</description>'
+      . '<enclosure url="' . e($v['thumb']) . '" type="image/jpeg"/><media:thumbnail url="' . e($v['thumb']) . '"/></item>' . "\n";
+  }
+  return $x . "</channel>\n</rss>";
+};
+$byDateAll = $videos;
+usort($byDateAll, function ($a, $b) { return strcmp($b['postedAt'], $a['postedAt']); });
+foreach ($creators as $c) {
+  $mine = array();
+  foreach ($byDateAll as $v) { if ($v['creatorId'] === $c['id']) { $mine[] = $v; if (count($mine) >= 20) break; } }
+  if (!$mine) continue;
+  $fn = 'creator-' . $c['id'] . '.xml';
+  file_put_contents($base . '/feed/' . $fn, $mkFeed('uravid ' . $c['name'] . ' の新着動画', 'https://uravid.com/c/' . $c['id'] . '.html', $c['name'] . 'の新着動画フィード', $mine));
+  $keep_feed[$fn] = true;
+}
+foreach ($tagMap as $t => $list) {
+  $tl = $list;
+  usort($tl, function ($a, $b) { return strcmp($b['postedAt'], $a['postedAt']); });
+  $fn = 'tag-' . urlencode($t) . '.xml';
+  file_put_contents($base . '/feed/' . $fn, $mkFeed('uravid ' . $t . ' の新着動画', 'https://uravid.com/t/' . urlencode($t) . '.html', $t . 'の新着動画フィード', array_slice($tl, 0, 20)));
+  $keep_feed[$fn] = true;
+}
+foreach (glob($base . '/feed/*.xml') as $f) { if (!isset($keep_feed[basename($f)])) unlink($f); }
+if (!is_dir($base . '/list')) mkdir($base . '/list', 0755, true);
+$short = array(); $long = array();
+foreach ($videos as $v) { if (($v['duration'] ?? 0) > 0 && $v['duration'] <= 60) $short[] = $v; if (($v['duration'] ?? 0) >= 600) $long[] = $v; }
+usort($short, function ($a, $b) { return $b['views'] - $a['views']; });
+usort($long, function ($a, $b) { return $b['views'] - $a['views']; });
+$shBody = '<h1>短い動画（1分以内）の人気一覧</h1><p class="meta">1分以内の短い動画 ' . count($short) . '本から再生数順に紹介</p>' . rankList(array_slice($short, 0, 30), $cmap);
+file_put_contents($base . '/list/short.html', rankPage('短い動画（1分以内）人気一覧｜uravid', '1分以内で見られる短い素人動画の人気一覧。再生数順に30本紹介します。', $shBody, $css));
+$urls[] = 'https://uravid.com/list/short.html';
+$loBody = '<h1>長めの動画（10分以上）の人気一覧</h1><p class="meta">10分以上の動画 ' . count($long) . '本から再生数順に紹介</p>' . rankList(array_slice($long, 0, 30), $cmap);
+file_put_contents($base . '/list/long.html', rankPage('長めの動画（10分以上）人気一覧｜uravid', '10分以上の長めの素人動画の人気一覧。再生数順に30本紹介します。', $loBody, $css));
+$urls[] = 'https://uravid.com/list/long.html';
+$rmBody = '<h1>削除申請窓口（権利者の方へ）</h1>'
+  . '<p>uravidは、クリエイター本人がX（旧Twitter）に投稿した動画へのリンクとサムネイルのみを掲載しており、動画ファイル自体は保持していません。掲載内容について、権利者ご本人または代理人の方から削除のご要望がある場合は、下記の方法でご連絡ください。確認のうえ、速やかに対応します。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">ご連絡方法</h2>'
+  . '<p>メール: neco2@muse.ai<br>件名に「削除申請」と記載し、次の情報をお知らせください。</p>'
+  . '<p>1. 対象ページのURL（uravid.com 内のURL）<br>2. 申請者のお名前と、権利者との関係<br>3. 削除を求める理由</p>'
+  . '<p class="note">ご本人確認ができない場合や、権利関係が確認できない場合は、対応できないことがあります。削除済みのURLは再登録防止リストに記録し、再掲載を防止します。</p>';
+file_put_contents($base . '/removal.html', plainPage('削除申請窓口（権利者の方へ）｜uravid', 'uravidへの削除申請窓口。権利者の方からの掲載削除のご要望を受け付けています。', $rmBody, $css));
+$urls[] = 'https://uravid.com/removal.html';
+$pvBody = '<h1>プライバシーポリシー</h1>'
+  . '<p>uravid（以下「当サイト」）は、利用者のプライバシーを尊重し、個人情報の収集を最小限にしています。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">アクセス解析について</h2><p>当サイトは、サイト改善のために独自のアクセス解析を行っています。記録するのは閲覧ページ、再生・クリック等の操作種別、流入元のドメイン名、日替わりで変わる匿名の識別子のみで、IPアドレスそのものは保存しません。個人を特定する目的では使用しません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">お気に入り等の保存について</h2><p>お気に入り、視聴履歴、年齢確認の状態は、利用者の端末内（localStorage / Cookie）にのみ保存され、サーバーには送信されません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">外部リンクについて</h2><p>当サイトから外部サイト（myfans、Xなど）へ移動した場合の個人情報の取り扱いは、各サイトのポリシーをご確認ください。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">お問い合わせ</h2><p>メール: neco2@muse.ai</p>';
+file_put_contents($base . '/privacy.html', plainPage('プライバシーポリシー｜uravid', 'uravidのプライバシーポリシー。アクセス解析と個人情報の取り扱いについて。', $pvBody, $css));
+$urls[] = 'https://uravid.com/privacy.html';
+$tmBody = '<h1>利用規約</h1>'
+  . '<p>この利用規約は、uravid（以下「当サイト」）の利用条件を定めるものです。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">年齢制限</h2><p>当サイトは成人向けコンテンツへのリンクを含みます。18歳未満の方は利用できません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">コンテンツについて</h2><p>当サイトは動画ファイルを保持せず、各プラットフォームへのリンクとサムネイルのみを掲載しています。動画の視聴・購入はリンク先の各サービスの規約に従ってください。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">禁止事項</h2><p>当サイトのコンテンツの無断転載、自動化された手段による大量アクセス、その他法令に違反する行為を禁止します。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">免責</h2><p>リンク先の内容・サービスについて当サイトは責任を負いません。掲載情報の正確性には努めますが、完全性を保証するものではありません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">権利者の方へ</h2><p>掲載の削除をご希望の場合は<a href="/removal.html">削除申請窓口</a>からご連絡ください。</p>';
+file_put_contents($base . '/terms.html', plainPage('利用規約｜uravid', 'uravidの利用規約。年齢制限、コンテンツ、禁止事項について。', $tmBody, $css));
+$urls[] = 'https://uravid.com/terms.html';
 $sm = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 foreach ($urls as $u) {
   $pr = '0.5';
