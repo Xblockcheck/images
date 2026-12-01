@@ -1370,3 +1370,48 @@ button.tab {
 .reel-grad { z-index: 2; }
 .reel-info { z-index: 3; }
 .reel-actions { z-index: 3; }
+
+/* ---------- PWA ホーム画面追加バナー ---------- */
+.pwa-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 84px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(20, 20, 28, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  transform: translateY(16px);
+  opacity: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.pwa-banner.show { transform: translateY(0); opacity: 1; }
+.pwa-banner-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pwa-banner-text strong { font-size: 14px; color: #fff; }
+.pwa-banner-text span { font-size: 12px; color: rgba(255, 255, 255, 0.65); line-height: 1.4; }
+.pwa-banner-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(90deg, #ff2d55, #8a3ffc);
+  cursor: pointer;
+}
+.pwa-banner-close {
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px;
+  cursor: pointer;
+}
