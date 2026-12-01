@@ -12,6 +12,30 @@ if (!is_dir($base . '/c')) mkdir($base . '/c', 0755, true);
 if (!is_dir($base . '/t')) mkdir($base . '/t', 0755, true);
 function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function dur($s) { $s = (int)$s; return sprintf('%d:%02d', intdiv($s, 60), $s % 60); }
+function rankList($list, $cmap) {
+  $h = ''; $i = 0;
+  foreach ($list as $v) {
+    $i++;
+    $cn = $cmap[$v['creatorId']]['name'] ?? '';
+    $h .= '<div class="rk"><span class="rk-n">' . $i . '</span><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy"></a><div class="rk-b"><a href="/v/' . e($v['id']) . '.html">' . e($v['title']) . '</a><span class="meta">' . e($cn) . ' / 再生数 ' . number_format($v['views']) . '回 / ' . e(substr($v['postedAt'], 0, 10)) . '</span></div></div>';
+  }
+  return $h;
+}
+function rankPage($title, $desc, $body, $css) {
+  $nav = '<p class="meta"><a href="/ranking/weekly.html">週間ランキング</a> ／ <a href="/ranking/monthly.html">月間ランキング</a> ／ <a href="/ranking/rising.html">急上昇</a> ／ <a href="/ranking/new.html">新人クリエイター特集</a></p>';
+  return '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+    . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    . '<title>' . e($title) . '</title>'
+    . '<meta name="description" content="' . e($desc) . '">'
+    . '<meta name="referrer" content="no-referrer">'
+    . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
+    . '<style>' . $css . '</style></head><body><div class="wrap">'
+    . '<a class="brand" href="https://uravid.com/">uravid</a>'
+    . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+    . $nav . $body
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a></p>'
+    . '</div></body></html>';
+}
 $css = 'body{margin:0;background:#050508;color:#f2f2f5;font-family:sans-serif;line-height:1.7}'
   . '.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}'
   . 'a{color:#ff5c7a}.brand{font-weight:700;font-size:20px;color:#fff;text-decoration:none}'
@@ -25,6 +49,11 @@ $css = 'body{margin:0;background:#050508;color:#f2f2f5;font-family:sans-serif;li
   . '.cell a{color:#f2f2f5;text-decoration:none;font-size:13px}'
   . '.cell img{width:100%;border-radius:8px;display:block}'
   . '.note{color:#9a9aa5;font-size:11px;margin-top:6px}'
+  . '.rk{display:flex;gap:10px;align-items:center;margin:12px 0}'
+  . '.rk img{width:118px;border-radius:8px;display:block}'
+  . '.rk-n{font-weight:700;color:#ff5c7a;font-size:18px;min-width:26px;text-align:center}'
+  . '.rk-b a{color:#f2f2f5;text-decoration:none;font-size:14px}'
+  . '.rk-b .meta{display:block;margin-top:2px}'
   . '.warn{color:#ff8fa3;font-size:12px;border:1px solid #3a1f28;background:#170b0f;border-radius:8px;padding:8px 12px}';
 $keep_v = array(); $keep_c = array(); $urls = array('https://uravid.com/');
 foreach ($videos as $v) {
@@ -98,6 +127,16 @@ foreach ($creators as $c) {
   }
   $tagLinks = '';
   foreach (array_slice($c['tags'] ?? array(), 0, 7) as $t) { $tagLinks .= '<span class="tag">' . e($t) . '</span>'; }
+  $myTagsC = $c['tags'] ?? array();
+  $simScored = array();
+  foreach ($creators as $oc) {
+    if ($oc['id'] === $c['id']) continue;
+    $shared = count(array_intersect($myTagsC, $oc['tags'] ?? array()));
+    if ($shared > 0) $simScored[] = array('c' => $oc, 's' => $shared);
+  }
+  usort($simScored, function ($a, $b) { return ($b['s'] - $a['s']) ?: (($b['c']['followers'] ?? 0) - ($a['c']['followers'] ?? 0)); });
+  $simLinks = '';
+  foreach (array_slice($simScored, 0, 6) as $r) { $simLinks .= '<a class="tag" href="/c/' . e($r['c']['id']) . '.html">' . e($r['c']['name']) . '</a>'; }
   $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($pageTitle) . '</title>'
@@ -119,6 +158,7 @@ foreach ($creators as $c) {
     . '<div>' . $tagLinks . '</div>'
     . '<a class="btn" href="https://uravid.com/#/creator/' . e($c['id']) . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
+    . ($simLinks ? '<h2 style="font-size:16px;margin-top:28px">似ているクリエイター</h2><div>' . $simLinks . '</div>' : '')
     . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/c/' . $c['id'] . '.html', $html);
@@ -139,6 +179,27 @@ foreach ($tagMap as $t => $list) {
     $cells .= '<div class="cell"><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy">' . e($v['title']) . '</a></div>';
   }
   $enc = urlencode($t);
+  $perCreator = array();
+  foreach ($list as $v) { $perCreator[$v['creatorId']] = ($perCreator[$v['creatorId']] ?? 0) + 1; }
+  arsort($perCreator);
+  $relCreators = '';
+  $relNames = array();
+  foreach (array_slice($perCreator, 0, 5, true) as $cid => $cnt) {
+    $cc = $cmap[$cid] ?? null;
+    if ($cc) { $relCreators .= '<a class="tag" href="/c/' . e($cid) . '.html">' . e($cc['name']) . '（' . $cnt . '本）</a>'; $relNames[] = $cc['name']; }
+  }
+  $latestD = '';
+  foreach ($list as $v) { if ($v['postedAt'] > $latestD) $latestD = $v['postedAt']; }
+  $intro = 'uravidでは「' . $t . '」の動画を' . count($list) . '本紹介しています。総再生数は' . number_format($ttotal) . '回で、'
+    . ($relNames ? implode('、', array_slice($relNames, 0, 3)) . 'などのクリエイターが投稿しています。' : '')
+    . '最新の投稿は' . substr($latestD, 0, 10) . 'です。各動画はuravidでプレビューを無料で見られて、フル動画はクリエイターの公式販売ページで視聴できます。';
+  $ldItems = array();
+  $pos = 0;
+  foreach (array_slice($list, 0, 20) as $v) {
+    $pos++;
+    $ldItems[] = array('@type' => 'ListItem', 'position' => $pos, 'url' => 'https://uravid.com/v/' . $v['id'] . '.html', 'name' => $v['title']);
+  }
+  $ldTag = array('@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $t . 'の動画一覧', 'numberOfItems' => count($list), 'itemListElement' => $ldItems);
   $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($pageTitle) . '</title>'
@@ -150,13 +211,16 @@ foreach ($tagMap as $t => $list) {
     . '<meta property="og:url" content="https://uravid.com/t/' . $enc . '.html">'
     . '<meta name="twitter:card" content="summary">'
     . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
+    . '<script type="application/ld+json">' . json_encode($ldTag, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>'
     . '<style>' . $css . '</style></head><body><div class="wrap">'
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
     . '<h1>' . e($t) . 'の動画</h1>'
     . '<p class="meta">動画 ' . count($list) . '本 / 総再生数 ' . number_format($ttotal) . '回</p>'
+    . '<p>' . e($intro) . '</p>'
     . '<a class="btn" href="https://uravid.com/#/tag/' . $enc . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
+    . ($relCreators ? '<h2 style="font-size:16px;margin-top:28px">' . e($t) . 'の人気クリエイター</h2><div>' . $relCreators . '</div>' : '')
     . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/t/' . $t . '.html', $html);
@@ -215,6 +279,85 @@ $enHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
   . '</div></body></html>';
 file_put_contents($base . '/en.html', $enHtml);
 $urls[] = 'https://uravid.com/en.html';
+if (!is_dir($base . '/ranking')) mkdir($base . '/ranking', 0755, true);
+$nowT = time();
+$inRange = function ($v, $days) use ($nowT) { return (strtotime($v['postedAt']) >= $nowT - $days * 86400); };
+$weekList = array_values(array_filter($videos, function ($v) use ($inRange) { return $inRange($v, 7); }));
+usort($weekList, function ($a, $b) { return $b['views'] - $a['views']; });
+$monthList = array_values(array_filter($videos, function ($v) use ($inRange) { return $inRange($v, 30); }));
+usort($monthList, function ($a, $b) { return $b['views'] - $a['views']; });
+$riseList = $monthList;
+usort($riseList, function ($a, $b) use ($nowT) {
+  $sa = $a['views'] / max(1, ($nowT - strtotime($a['postedAt'])) / 86400);
+  $sb = $b['views'] / max(1, ($nowT - strtotime($b['postedAt'])) / 86400);
+  return $sb <=> $sa;
+});
+$periodW = date('Y年n月j日', $nowT - 7 * 86400) . '〜' . date('Y年n月j日', $nowT);
+$periodM = date('Y年n月j日', $nowT - 30 * 86400) . '〜' . date('Y年n月j日', $nowT);
+$wkHtml = rankPage('週間人気動画ランキング｜uravid',
+  '直近7日に投稿された動画の再生数ランキング。' . $periodW . '。',
+  '<h1>週間人気動画ランキング</h1><p class="meta">対象期間: ' . $periodW . ' / 対象 ' . count($weekList) . '本</p>'
+  . '<p>直近7日に投稿された動画の中から、再生数が多い順に並べたランキングです。毎日自動で更新されます。</p>'
+  . rankList(array_slice($weekList, 0, 30), $cmap), $css);
+file_put_contents($base . '/ranking/weekly.html', $wkHtml);
+$urls[] = 'https://uravid.com/ranking/weekly.html';
+$moHtml = rankPage('月間人気動画ランキング｜uravid',
+  '直近30日に投稿された動画の再生数ランキング。' . $periodM . '。',
+  '<h1>月間人気動画ランキング</h1><p class="meta">対象期間: ' . $periodM . ' / 対象 ' . count($monthList) . '本</p>'
+  . '<p>直近30日に投稿された動画の中から、再生数が多い順に並べたランキングです。毎日自動で更新されます。</p>'
+  . rankList(array_slice($monthList, 0, 30), $cmap), $css);
+file_put_contents($base . '/ranking/monthly.html', $moHtml);
+$urls[] = 'https://uravid.com/ranking/monthly.html';
+$riHtml = rankPage('急上昇動画ランキング｜uravid',
+  '投稿からの日数あたり再生数で見る急上昇ランキング。',
+  '<h1>急上昇動画ランキング</h1><p class="meta">対象: 直近30日の投稿 / 並び: 1日あたりの再生数</p>'
+  . '<p>投稿されてからの日数で再生数を割った「1日あたりの伸び」で並べたランキングです。投稿直後に一気に伸びている動画が分かります。</p>'
+  . rankList(array_slice($riseList, 0, 30), $cmap), $css);
+file_put_contents($base . '/ranking/rising.html', $riHtml);
+$urls[] = 'https://uravid.com/ranking/rising.html';
+$newCs = array();
+foreach ($creators as $c) {
+  $mine = array();
+  foreach ($videos as $v) { if ($v['creatorId'] === $c['id']) { $mine[] = $v; } }
+  if (!$mine) continue;
+  $ds = array(); foreach ($mine as $v) { $ds[] = $v['postedAt']; } sort($ds);
+  if (strtotime($ds[0]) >= $nowT - 45 * 86400) {
+    $tot = 0; foreach ($mine as $v) { $tot += $v['views']; }
+    usort($mine, function ($a, $b) { return $b['views'] - $a['views']; });
+    $newCs[] = array('c' => $c, 'mine' => $mine, 'total' => $tot, 'first' => substr($ds[0], 0, 10));
+  }
+}
+usort($newCs, function ($a, $b) { return $b['total'] - $a['total']; });
+$newBody = '<h1>新人クリエイター特集</h1><p class="meta">初投稿が直近45日以内のクリエイター ' . count($newCs) . '人</p>'
+  . '<p>最近uravidで紹介を始めたクリエイターの特集です。総再生数の多い順に並べています。</p>';
+foreach ($newCs as $nc) {
+  $cc = $nc['c'];
+  $newBody .= '<h2 style="font-size:16px;margin-top:26px"><a href="/c/' . e($cc['id']) . '.html">' . e($cc['name']) . '</a></h2>'
+    . '<p class="meta">フォロワー ' . number_format($cc['followers']) . '人 / 動画 ' . count($nc['mine']) . '本 / 総再生数 ' . number_format($nc['total']) . '回 / 初投稿 ' . $nc['first'] . '</p>'
+    . '<div class="grid">';
+  foreach (array_slice($nc['mine'], 0, 4) as $v) {
+    $newBody .= '<div class="cell"><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy">' . e($v['title']) . '</a></div>';
+  }
+  $newBody .= '</div>';
+}
+$nwHtml = rankPage('新人クリエイター特集｜uravid', '初投稿が直近45日以内の新人クリエイター特集。', $newBody, $css);
+file_put_contents($base . '/ranking/new.html', $nwHtml);
+$urls[] = 'https://uravid.com/ranking/new.html';
+$snapDir = $base . '/ranking/snapshots';
+if (!is_dir($snapDir)) mkdir($snapDir, 0755, true);
+$snapFiles = glob($snapDir . '/weekly-*.json') ?: array();
+sort($snapFiles);
+$needSnap = true;
+if ($snapFiles) {
+  if (preg_match('/(\d{4}-\d{2}-\d{2})/', basename(end($snapFiles)), $mm) && ($nowT - strtotime($mm[1])) < 6 * 86400) $needSnap = false;
+}
+if ($needSnap) {
+  $snap = array('date' => date('Y-m-d', $nowT),
+    'weekly_top' => array_map(function ($v) { return array('id' => $v['id'], 'views' => $v['views']); }, array_slice($weekList, 0, 50)),
+    'monthly_top' => array_map(function ($v) { return array('id' => $v['id'], 'views' => $v['views']); }, array_slice($monthList, 0, 50)),
+    'creators' => array_map(function ($c) { return array('id' => $c['id'], 'followers' => $c['followers'] ?? 0); }, array_slice($popC, 0, 20)));
+  file_put_contents($snapDir . '/weekly-' . date('Y-m-d', $nowT) . '.json', json_encode($snap, JSON_UNESCAPED_UNICODE));
+}
 foreach (glob($base . '/v/*.html') as $f) { if (!isset($keep_v[basename($f)])) unlink($f); }
 foreach (glob($base . '/c/*.html') as $f) { if (!isset($keep_c[basename($f)])) unlink($f); }
 foreach (glob($base . '/t/*.html') as $f) { if (!isset($keep_t[basename($f)])) unlink($f); }
@@ -239,9 +382,17 @@ foreach (array_slice($byDate, 0, 50) as $v) {
 $feed .= "</channel>\n</rss>";
 file_put_contents($base . '/feed.xml', $feed);
 $sm = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-foreach ($urls as $u) { $sm .= '<url><loc>' . e($u) . '</loc></url>' . "\n"; }
+foreach ($urls as $u) {
+  $pr = '0.5';
+  if ($u === 'https://uravid.com/') $pr = '1.0';
+  elseif (strpos($u, '/ranking/') !== false) $pr = '0.9';
+  elseif (strpos($u, '/t/') !== false) $pr = '0.8';
+  elseif (strpos($u, '/c/') !== false) $pr = '0.7';
+  elseif (strpos($u, '/v/') !== false) $pr = '0.6';
+  $sm .= '<url><loc>' . e($u) . '</loc><priority>' . $pr . '</priority></url>' . "\n";
+}
 $sm .= '</urlset>';
 file_put_contents($base . '/sitemap.xml', $sm);
 file_put_contents($base . '/robots.txt', "User-agent: *\nAllow: /\nSitemap: https://uravid.com/sitemap.xml\n");
 header('Content-Type: application/json');
-echo json_encode(array('videos' => count($keep_v), 'creators' => count($keep_c), 'tags' => count($keep_t), 'sitemap_urls' => count($urls), 'feed_items' => min(50, count($videos))));
+echo json_encode(array('videos' => count($keep_v), 'creators' => count($keep_c), 'tags' => count($keep_t), 'ranking' => 4, 'sitemap_urls' => count($urls), 'feed_items' => min(50, count($videos))));
