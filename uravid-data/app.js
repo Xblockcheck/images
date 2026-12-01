@@ -198,6 +198,7 @@ async function loadData() {
   ]);
   state.creators = creators;
   state.videos = videos;
+  fetch('data/completion.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { state.completion = j || {}; }).catch(() => { state.completion = {}; });
   state.loaded = true;
   countUp($('#stat-videos'), videos.length);
   countUp($('#stat-creators'), creators.length);
@@ -455,6 +456,15 @@ function renderHome() {
     ? '<h2 class="section-title hrow-second">今週投稿の人気Top3</h2><div class="rank-list">' +
       top3.map((v, i) => rankRow(v, i + 1)).join('') + '</div>'
     : '';
+  // 今日の1本（日付で決まる1本を大きく紹介）
+  const daySeed = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  let seedNum = 0;
+  for (const ch of daySeed) seedNum = (seedNum * 31 + ch.charCodeAt(0)) >>> 0;
+  const pickPool = [...state.videos].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 50);
+  const todayPick = pickPool.length ? pickPool[seedNum % pickPool.length] : null;
+  const todayHtml = todayPick
+    ? '<h2 class="section-title hrow-second">今日の1本</h2><div class="today-pick">' + videoCard(todayPick) + '</div>'
+    : '';
   const nsc = computeNewSince();
   const newBanner = nsc > 0
     ? '<p class="new-banner">前回の訪問から <strong>' + nsc + '本</strong> の新着が追加されました</p>'
@@ -467,6 +477,7 @@ function renderHome() {
     '<div class="hrow-head hrow-second"><h2 class="section-title">人気クリエイター</h2><a class="hrow-more pressable" href="#/creators">すべて見る</a></div>' +
     '<div class="crow-track">' + crowHtml + '</div>' +
     top3Html +
+    todayHtml +
     '<h2 class="section-title hrow-second">新着</h2>' +
     gridHtml(sorted, false, 'new')
   );
@@ -963,6 +974,7 @@ function updateFavBtn() {
 function fillDetail(v) {
   const c = creatorById(v.creatorId) || { name: '', avatar: '', id: '' };
   currentDetailId = v.id;
+  syncWantBtn();
   const img = $('#detail-thumb');
   // プレーヤーは開くたびに新しい要素を作る（要素を使い回すと読み込みが止まる事象があったため、
   // テストで再生が確認できた組み立て方式に合わせる）
@@ -972,6 +984,7 @@ function fillDetail(v) {
   const wrap = img.closest('.detail-thumb-wrap');
   if (wrap) wrap.classList.toggle('portrait', isPortrait(v));
   // 動画URLがあるものはサイト内で再生、無いものはサムネイル表示
+  const pn0 = $('#detail-play-note'); if (pn0) pn0.hidden = true;
   if (v.videoUrl) {
     img.hidden = true;
     $('#detail-duration').hidden = true;
@@ -985,9 +998,11 @@ function fillDetail(v) {
     vid.setAttribute('referrerpolicy', 'no-referrer');
     vid.poster = v.thumb;
     vid.src = v.videoUrl;
-    // 主URLが読めない場合は軽量版に自動で切り替える
+    // 主URLが読めない場合は軽量版に自動で切り替え、それもダメなら案内を出す
+    let fellBack = false;
     vid.onerror = () => {
-      if (v.previewUrl && vid.src.indexOf(v.previewUrl) === -1) vid.src = v.previewUrl;
+      if (!fellBack && v.previewUrl && vid.src.indexOf(v.previewUrl) === -1) { fellBack = true; vid.src = v.previewUrl; return; }
+      const n = $('#detail-play-note'); if (n) n.hidden = false;
     };
     vid.addEventListener('ended', () => { const w = $('#detail-watch'); if (w) w.classList.add('cta-pulse'); });
     vid.addEventListener('play', () => { const w = $('#detail-watch'); if (w) w.classList.remove('cta-pulse'); });
@@ -1048,13 +1063,14 @@ function fillDetail(v) {
     $('#detail-others').innerHTML = others.map(miniCard).join('');
   }
 
-  // おすすめ（タグが近い順 → 再生数順）
+  // おすすめ（タグが近い順 → 視聴完了率が高い順 → 再生数順）
   const myTags = new Set(v.tags || []);
+  const comp = state.completion || {};
   const recs = state.videos
     .filter(x => x.id !== v.id && x.creatorId !== v.creatorId)
-    .map(x => ({ x, score: (x.tags || []).filter(t => myTags.has(t)).length }))
+    .map(x => ({ x, score: (x.tags || []).filter(t => myTags.has(t)).length, rate: comp[x.id] || 0 }))
     .filter(r => r.score > 0)
-    .sort((a, b) => b.score - a.score || (b.x.views || 0) - (a.x.views || 0))
+    .sort((a, b) => (b.score + (b.rate >= 0.5 ? 1 : 0)) - (a.score + (a.rate >= 0.5 ? 1 : 0)) || b.rate - a.rate || (b.x.views || 0) - (a.x.views || 0))
     .slice(0, 10)
     .map(r => r.x);
   $('#detail-recs-wrap').hidden = !recs.length;
@@ -1519,6 +1535,25 @@ if (pwaAddLink) {
     maybeShowPwaBanner();
   });
 }
+
+/* ---------- 「続きが気になる」ボタン ---------- */
+function loadWants() { try { return JSON.parse(localStorage.getItem('uravid_wants') || '[]'); } catch (e) { return []; } }
+function syncWantBtn() {
+  const b = $('#detail-want'); if (!b) return;
+  const on = !!currentDetailId && loadWants().includes(currentDetailId);
+  b.classList.toggle('on', on);
+  b.textContent = on ? '続きが気になる（登録済み）' : '続きが気になる';
+}
+const wantBtnEl = $('#detail-want');
+if (wantBtnEl) wantBtnEl.addEventListener('click', () => {
+  if (!currentDetailId) return;
+  const wants = loadWants();
+  const i = wants.indexOf(currentDetailId);
+  if (i >= 0) wants.splice(i, 1);
+  else { wants.push(currentDetailId); trackHit('want', currentDetailId); }
+  try { localStorage.setItem('uravid_wants', JSON.stringify(wants)); } catch (e) { /* noop */ }
+  syncWantBtn();
+});
 
 /* ---------- 引っ張ってランダム切り替え（新着＆リール） ----------
    画面の一番上で下に引っ張ると、動画の並びがランダムに切り替わる */
