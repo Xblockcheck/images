@@ -31,7 +31,7 @@ foreach ($videos as $v) {
   $c = $cmap[$v['creatorId']] ?? array('name' => '', 'id' => $v['creatorId']);
   $title = $v['title']; $cname = $c['name'];
   $pageTitle = $title . '｜' . $cname . '｜uravid';
-  $desc = $cname . 'の動画「' . $title . '」。再生数' . number_format($v['views']) . '回。uravidで紹介中。';
+  $desc = $cname . 'の動画「' . $title . '」。再生数' . number_format($v['views']) . '回。uravidで紹介中。Japanese amateur creator videos, updated daily on uravid.';
   $tags = array_slice($v['tags'] ?? array(), 0, 6);
   $tagLinks = '';
   foreach ($tags as $t) { $tagLinks .= '<a class="tag" href="https://uravid.com/#/tag/' . e(urlencode($t)) . '">' . e($t) . '</a>'; }
@@ -60,7 +60,7 @@ foreach ($videos as $v) {
     . '<meta property="og:image" content="' . e($v['thumb']) . '">'
     . '<meta property="og:url" content="https://uravid.com/v/' . e($v['id']) . '.html">'
     . '<meta name="twitter:card" content="summary_large_image">'
-    . '<meta name="referrer" content="no-referrer">'
+    . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
     . '<script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>'
     . '<style>' . $css . '</style></head><body><div class="wrap">'
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
@@ -74,6 +74,7 @@ foreach ($videos as $v) {
     . $watch
     . ($rel ? '<h2 style="font-size:16px;margin-top:28px">' . e($cname) . 'の他の動画</h2><div class="grid">' . $rel . '</div>' : '')
     . '<p class="note">出典: X（' . e($c['handle'] ?? '') . '）の投稿を紹介しています。動画の権利は各クリエイターに帰属します。</p>'
+    .  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/v/' . $v['id'] . '.html', $html);
   $keep_v[$v['id'] . '.html'] = true;
@@ -90,7 +91,7 @@ foreach ($creators as $c) {
   $pace = round(count($mine) / $months, 1);
   $active = (time() - strtotime($lastD)) < 2592000 ? '活動中' : '更新停止中';
   $pageTitle = $c['name'] . '（' . $c['handle'] . '）の動画一覧｜uravid';
-  $desc = $c['name'] . 'の動画' . count($mine) . '本をuravidで紹介中。総再生数' . number_format($total) . '回。';
+  $desc = $c['name'] . 'の動画' . count($mine) . '本をuravidで紹介中。総再生数' . number_format($total) . '回。Watch Japanese amateur creators on uravid.';
   $cells = '';
   foreach ($mine as $v) {
     $cells .= '<div class="cell"><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy">' . e($v['title']) . '</a></div>';
@@ -108,7 +109,7 @@ foreach ($creators as $c) {
     . '<meta property="og:image" content="' . e($c['avatar']) . '">'
     . '<meta property="og:url" content="https://uravid.com/c/' . e($c['id']) . '.html">'
     . '<meta name="twitter:card" content="summary">'
-    . '<meta name="referrer" content="no-referrer">'
+    . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
     . '<style>' . $css . '</style></head><body><div class="wrap">'
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
@@ -118,6 +119,7 @@ foreach ($creators as $c) {
     . '<div>' . $tagLinks . '</div>'
     . '<a class="btn" href="https://uravid.com/#/creator/' . e($c['id']) . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
+    .  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/c/' . $c['id'] . '.html', $html);
   $keep_c[$c['id'] . '.html'] = true;
@@ -147,7 +149,7 @@ foreach ($tagMap as $t => $list) {
     . '<meta property="og:description" content="' . e($desc) . '">'
     . '<meta property="og:url" content="https://uravid.com/t/' . $enc . '.html">'
     . '<meta name="twitter:card" content="summary">'
-    . '<meta name="referrer" content="no-referrer">'
+    . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
     . '<style>' . $css . '</style></head><body><div class="wrap">'
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
@@ -155,6 +157,7 @@ foreach ($tagMap as $t => $list) {
     . '<p class="meta">動画 ' . count($list) . '本 / 総再生数 ' . number_format($ttotal) . '回</p>'
     . '<a class="btn" href="https://uravid.com/#/tag/' . $enc . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
+    .  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/t/' . $t . '.html', $html);
   $keep_t[$t . '.html'] = true;
@@ -169,21 +172,76 @@ $idxHtml = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
   . '<title>タグ一覧｜uravid</title>'
   . '<meta name="description" content="uravidのタグ一覧。気になるタグから動画を探せます。">'
   . '<link rel="canonical" href="https://uravid.com/tags.html">'
-  . '<meta name="referrer" content="no-referrer">'
+  . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
   . '<style>' . $css . '</style></head><body><div class="wrap">'
   . '<a class="brand" href="https://uravid.com/">uravid</a>'
   . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
   . '<h1>タグ一覧</h1><div>' . $tagLinksIdx . '</div>'
-  . '</div></body></html>';
+  .  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
+    . '</div></body></html>';
 file_put_contents($base . '/tags.html', $idxHtml);
 $urls[] = 'https://uravid.com/tags.html';
+$popV = $videos;
+usort($popV, function ($a, $b) { return $b['views'] - $a['views']; });
+$enCells = '';
+foreach (array_slice($popV, 0, 24) as $v) {
+  $enCells .= '<div class="cell"><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy">' . e($v['title']) . '</a></div>';
+}
+$popC = $creators;
+usort($popC, function ($a, $b) { return ($b['followers'] ?? 0) - ($a['followers'] ?? 0); });
+$enCreators = '';
+foreach (array_slice($popC, 0, 12) as $c) {
+  $enCreators .= '<a class="tag" href="/c/' . e($c['id']) . '.html">' . e($c['name']) . '</a>';
+}
+$enHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+  . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+  . '<title>Japanese Girls Amateur Videos - Updated Daily | uravid</title>'
+  . '<meta name="description" content="Discover videos posted by Japanese amateur creators themselves. New Japanese girls videos added every day. Watch previews free on uravid.">'
+  . '<link rel="canonical" href="https://uravid.com/en.html">'
+  . '<meta property="og:type" content="website">'
+  . '<meta property="og:title" content="Japanese Girls Amateur Videos - Updated Daily | uravid">'
+  . '<meta property="og:description" content="New videos from Japanese amateur creators, added daily.">'
+  . '<meta name="referrer" content="no-referrer">'
+  . '<link rel="alternate" type="application/rss+xml" title="uravid latest videos" href="https://uravid.com/feed.xml">'
+  . '<style>' . $css . '</style></head><body><div class="wrap">'
+  . '<a class="brand" href="https://uravid.com/">uravid</a>'
+  . '<p class="warn">Adults only. This site introduces adult content. You must be 18 or older to enter.</p>'
+  . '<h1>Japanese Girls Amateur Videos, Updated Daily</h1>'
+  . '<p>uravid collects videos that Japanese amateur creators post themselves on X. Watch previews here for free, and see the full videos on each creator\'s official page. New videos are added every morning.</p>'
+  . '<a class="btn" href="https://uravid.com/">Enter uravid</a>'
+  . '<h2 style="font-size:16px;margin-top:28px">Popular creators</h2><div>' . $enCreators . '</div>'
+  . '<h2 style="font-size:16px;margin-top:28px">Most watched</h2><div class="grid">' . $enCells . '</div>'
+  . '<h2 style="font-size:16px;margin-top:28px">Recommended</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a></p>'
+  . '</div></body></html>';
+file_put_contents($base . '/en.html', $enHtml);
+$urls[] = 'https://uravid.com/en.html';
 foreach (glob($base . '/v/*.html') as $f) { if (!isset($keep_v[basename($f)])) unlink($f); }
 foreach (glob($base . '/c/*.html') as $f) { if (!isset($keep_c[basename($f)])) unlink($f); }
 foreach (glob($base . '/t/*.html') as $f) { if (!isset($keep_t[basename($f)])) unlink($f); }
+$byDate = $videos;
+usort($byDate, function ($a, $b) { return strcmp($b['postedAt'], $a['postedAt']); });
+$feed = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+  . '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">' . "\n<channel>\n"
+  . '<title>uravid 新着動画</title>' . "\n"
+  . '<link>https://uravid.com/</link>' . "\n"
+  . '<description>X裏垢クリエイターの新着動画を毎日紹介。フル動画はクリエイターの公式販売ページで。</description>' . "\n"
+  . '<language>ja</language>' . "\n"
+  . '<atom:link href="https://uravid.com/feed.xml" rel="self" type="application/rss+xml"/>' . "\n";
+foreach (array_slice($byDate, 0, 50) as $v) {
+  $fc = $cmap[$v['creatorId']] ?? array('name' => '');
+  $feed .= '<item><title>' . e($v['title']) . '｜' . e($fc['name']) . '</title>'
+    . '<link>https://uravid.com/v/' . e($v['id']) . '.html</link>'
+    . '<guid isPermaLink="true">https://uravid.com/v/' . e($v['id']) . '.html</guid>'
+    . '<pubDate>' . date('r', strtotime($v['postedAt'])) . '</pubDate>'
+    . '<description>' . e($fc['name'] . 'の動画。再生数' . number_format($v['views']) . '回。') . '</description>'
+    . '<enclosure url="' . e($v['thumb']) . '" type="image/jpeg"/></item>' . "\n";
+}
+$feed .= "</channel>\n</rss>";
+file_put_contents($base . '/feed.xml', $feed);
 $sm = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 foreach ($urls as $u) { $sm .= '<url><loc>' . e($u) . '</loc></url>' . "\n"; }
 $sm .= '</urlset>';
 file_put_contents($base . '/sitemap.xml', $sm);
 file_put_contents($base . '/robots.txt', "User-agent: *\nAllow: /\nSitemap: https://uravid.com/sitemap.xml\n");
 header('Content-Type: application/json');
-echo json_encode(array('videos' => count($keep_v), 'creators' => count($keep_c), 'tags' => count($keep_t), 'sitemap_urls' => count($urls)));
+echo json_encode(array('videos' => count($keep_v), 'creators' => count($keep_c), 'tags' => count($keep_t), 'sitemap_urls' => count($urls), 'feed_items' => min(50, count($videos))));
