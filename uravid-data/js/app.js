@@ -606,8 +606,8 @@ function renderCreator(id) {
       '<p class="page-sub">動画 <strong>' + all.length + '</strong> 本 ・ 総再生数 <strong>' + fmtViews(totalViews) + '</strong> 回' +
       (c.followers ? ' ・ フォロワー <strong>' + fmtFollowers(c.followers) + '</strong>' : '') +
       (mom.last7 ? ' ・ 直近7日で <strong>' + mom.last7 + '</strong> 本投稿' : '') + '</p>' +
-      '<a class="btn btn-primary creator-watch pressable" href="' + esc(watchUrl) + '" target="_blank" rel="noopener">フル動画を見る</a>' +
-      (isSales ? '<p class="creator-pr">PR：この先はクリエイターの販売ページで続きが見られます</p>' : '') +
+      '<a class="btn btn-primary creator-watch pressable" href="' + esc(watchUrl) + '" target="_blank" rel="noopener">' + (isSales ? 'myfansで続きを見る' : 'フル動画を見る') + '</a>' +
+      (isSales ? '<p class="creator-pr">PR：外部サイト myfans の販売ページへ移動します</p>' : '') +
       '<button type="button" class="btn btn-ghost creator-share pressable" data-share="' + esc(c.name + 'の動画まとめ | uravid') + '" data-url="https://uravid.com/c/' + esc(c.id) + '.html">Xでシェア</button>' +
       '<button type="button" class="btn btn-ghost creator-favc pressable" data-favc="' + esc(c.id) + '">' + (isFavCreator(c.id) ? 'お気に入りクリエイター登録済み（タップで解除）' : 'お気に入りクリエイターに登録') + '</button>' +
       top5Html +
@@ -1235,11 +1235,11 @@ function reelSlide(v) {
     (v.watchUrl
       ? '<a class="btn btn-primary reel-watch" href="' + esc(v.watchUrl) + '" target="_blank" rel="noopener sponsored">' +
         '<svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' +
-        'フル動画を見る</a>'
+        'myfansで続きを見る</a>'
       : '') +
     shareBtn +
     '</div>' +
-    (v.watchUrl ? '<p class="reel-pr">PR：この先はクリエイターの販売ページで続きが見られます</p>' : '');
+    (v.watchUrl ? '<p class="reel-pr">PR：外部サイト myfans の販売ページへ移動します</p>' : '');
   return '<section class="reel-slide">' +
     '<video class="reel-video' + (isPortrait(v) ? ' fill' : '') + '" playsinline loop preload="none" referrerpolicy="no-referrer" poster="' + esc(v.thumb) + '" data-vid="' + esc(v.id) + '" data-src="' + esc(v.previewUrl || v.videoUrl || '') + '"></video>' +
     '<img class="reel-poster' + (isPortrait(v) ? ' fill' : '') + '" src="' + esc(v.thumb) + '" alt="" aria-hidden="true">' +
