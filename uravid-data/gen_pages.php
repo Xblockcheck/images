@@ -33,7 +33,7 @@ function rankPage($title, $desc, $body, $css) {
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
     . $nav . $body
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
     . '</div></body></html>';
 }
 function plainPage($title, $desc, $body, $css) {
@@ -47,7 +47,7 @@ function plainPage($title, $desc, $body, $css) {
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
     . $body
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
     . '</div></body></html>';
 }
 $css = 'body{margin:0;background:#050508;color:#f2f2f5;font-family:sans-serif;line-height:1.7}'
@@ -117,7 +117,7 @@ foreach ($videos as $v) {
     . $watch
     . ($rel ? '<h2 style="font-size:16px;margin-top:28px">' . e($cname) . 'の他の動画</h2><div class="grid">' . $rel . '</div>' : '')
     . '<p class="note">出典: X（' . e($c['handle'] ?? '') . '）の投稿を紹介しています。動画の権利は各クリエイターに帰属します。</p>'
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/v/' . $v['id'] . '.html', $html);
   $keep_v[$v['id'] . '.html'] = true;
@@ -173,7 +173,7 @@ foreach ($creators as $c) {
     . '<a class="btn" href="https://uravid.com/#/creator/' . e($c['id']) . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
     . ($simLinks ? '<h2 style="font-size:16px;margin-top:28px">似ているクリエイター</h2><div>' . $simLinks . '</div>' : '')
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/c/' . $c['id'] . '.html', $html);
   $keep_c[$c['id'] . '.html'] = true;
@@ -235,7 +235,7 @@ foreach ($tagMap as $t => $list) {
     . '<a class="btn" href="https://uravid.com/#/tag/' . $enc . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
     . ($relCreators ? '<h2 style="font-size:16px;margin-top:28px">' . e($t) . 'の人気クリエイター</h2><div>' . $relCreators . '</div>' : '')
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/t/' . $t . '.html', $html);
   $keep_t[$t . '.html'] = true;
@@ -255,7 +255,7 @@ $idxHtml = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
   . '<a class="brand" href="https://uravid.com/">uravid</a>'
   . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
   . '<h1>タグ一覧</h1><div>' . $tagLinksIdx . '</div>'
-  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a></p>'
+  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
     . '</div></body></html>';
 file_put_contents($base . '/tags.html', $idxHtml);
 $urls[] = 'https://uravid.com/tags.html';
@@ -289,7 +289,7 @@ $enHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
   . '<a class="btn" href="https://uravid.com/">Enter uravid</a>'
   . '<h2 style="font-size:16px;margin-top:28px">Popular creators</h2><div>' . $enCreators . '</div>'
   . '<h2 style="font-size:16px;margin-top:28px">Most watched</h2><div class="grid">' . $enCells . '</div>'
-  . '<h2 style="font-size:16px;margin-top:28px">Recommended</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a></p>'
+  . '<h2 style="font-size:16px;margin-top:28px">Recommended</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
   . '</div></body></html>';
 file_put_contents($base . '/en.html', $enHtml);
 $urls[] = 'https://uravid.com/en.html';
@@ -427,7 +427,7 @@ foreach (glob($base . '/t/*.html') as $f) { if (!isset($keep_t[basename($f)])) u
 $byDate = $videos;
 usort($byDate, function ($a, $b) { return strcmp($b['postedAt'], $a['postedAt']); });
 $feed = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
-  . '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">' . "\n<channel>\n"
+  . '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">' . "\n<channel>\n"
   . '<title>uravid 新着動画</title>' . "\n"
   . '<link>https://uravid.com/</link>' . "\n"
   . '<description>X裏垢クリエイターの新着動画を毎日紹介。フル動画はクリエイターの公式販売ページで。</description>' . "\n"
@@ -440,7 +440,7 @@ foreach (array_slice($byDate, 0, 50) as $v) {
     . '<guid isPermaLink="true">https://uravid.com/v/' . e($v['id']) . '.html</guid>'
     . '<pubDate>' . date('r', strtotime($v['postedAt'])) . '</pubDate>'
     . '<description>' . e($fc['name'] . 'の動画。再生数' . number_format($v['views']) . '回。') . '</description>'
-    . '<enclosure url="' . e($v['thumb']) . '" type="image/jpeg"/></item>' . "\n";
+    . '<enclosure url="' . e($v['thumb']) . '" type="image/jpeg"/><media:thumbnail url="' . e($v['thumb']) . '"/><media:content url="' . e($v['thumb']) . '" type="image/jpeg" medium="image"/></item>' . "\n";
 }
 $feed .= "</channel>\n</rss>";
 file_put_contents($base . '/feed.xml', $feed);
