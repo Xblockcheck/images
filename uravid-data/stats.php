@@ -6,9 +6,11 @@ header('Content-Type: application/json; charset=utf-8');
 $day = isset($_GET['d']) ? preg_replace('/[^0-9\-]/', '', (string)$_GET['d']) : gmdate('Y-m-d', time() + 9 * 3600);
 $file = dirname(__DIR__) . '/uravid_logs/hits-' . $day . '.log';
 $out = array('day' => $day, 'pv' => 0, 'visitors' => 0, 'plays' => 0, 'clicks' => 0,
-             'top_videos' => array(), 'referrers' => array(), 'routes' => array());
+             'favs' => 0, 'top_videos' => array(), 'top_faved' => array(),
+             'prog' => array('25' => 0, '50' => 0, '75' => 0, '90' => 0),
+             'referrers' => array(), 'routes' => array());
 if (is_file($file)) {
-    $users = array(); $plays = array(); $refs = array(); $routes = array();
+    $users = array(); $plays = array(); $refs = array(); $routes = array(); $faved = array();
     $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $ln) {
         $e = json_decode($ln, true);
@@ -23,10 +25,23 @@ if (is_file($file)) {
             if (!empty($e['v'])) $plays[$e['v']] = (isset($plays[$e['v']]) ? $plays[$e['v']] : 0) + 1;
         } elseif ($e['t'] === 'click') {
             $out['clicks']++;
+        } elseif ($e['t'] === 'fav') {
+            $out['favs']++;
+            if (!empty($e['v'])) $faved[$e['v']] = (isset($faved[$e['v']]) ? $faved[$e['v']] : 0) + 1;
+        } elseif ($e['t'] === 'prog') {
+            $qk = isset($e['q']) ? (string)(int)$e['q'] : '';
+            if (isset($out['prog'][$qk])) $out['prog'][$qk]++;
         }
     }
     $out['visitors'] = count($users);
-    arsort($plays);  $out['top_videos'] = array_slice($plays, 0, 10, true);
+    arsort($plays);
+    $tv = array();
+    foreach ($plays as $id => $cnt) { $tv[] = array('id' => $id, 'count' => $cnt); if (count($tv) >= 10) break; }
+    $out['top_videos'] = $tv;
+    arsort($faved);
+    $tf = array();
+    foreach ($faved as $id => $cnt) { $tf[] = array('id' => $id, 'count' => $cnt); if (count($tf) >= 10) break; }
+    $out['top_faved'] = $tf;
     arsort($refs);   $out['referrers']  = array_slice($refs, 0, 10, true);
     arsort($routes); $out['routes']     = array_slice($routes, 0, 10, true);
 }
