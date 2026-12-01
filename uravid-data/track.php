@@ -4,7 +4,7 @@ $raw = file_get_contents('php://input');
 $d = json_decode($raw, true);
 if (!$d || !isset($d['t'])) { http_response_code(400); exit; }
 $t = preg_replace('/[^a-z]/', '', (string)$d['t']);
-if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog', 'search'), true)) { http_response_code(400); exit; }
+if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog', 'search', 'lpv'), true)) { http_response_code(400); exit; }
 $q = 0;
 if ($t === 'prog' && isset($d['q'])) {
     $qi = (int)$d['q'];
@@ -29,6 +29,12 @@ if ($t === 'search') {
     $sq = isset($d['s']) ? mb_substr(preg_replace('/[\x00-\x1F\x7F]/', '', (string)$d['s']), 0, 60) : '';
     $sn = isset($d['n']) ? max(0, min(9999, (int)$d['n'])) : -1;
 }
-$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'r' => $ref, 'u' => $uid, 'q' => $q, 's' => $sq, 'n' => $sn)) . "\n";
+$us = ''; $um = ''; $uc = '';
+if ($t === 'lpv') {
+    $us = isset($d['us']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['us']), 0, 40) : '';
+    $um = isset($d['um']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['um']), 0, 40) : '';
+    $uc = isset($d['uc']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['uc']), 0, 60) : '';
+}
+$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'r' => $ref, 'u' => $uid, 'q' => $q, 's' => $sq, 'n' => $sn, 'us' => $us, 'um' => $um, 'uc' => $uc)) . "\n";
 @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
 http_response_code(204);
