@@ -33,7 +33,7 @@ function rankPage($title, $desc, $body, $css) {
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
     . $nav . $body
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
     . '</div></body></html>';
 }
 function plainPage($title, $desc, $body, $css) {
@@ -47,7 +47,7 @@ function plainPage($title, $desc, $body, $css) {
     . '<a class="brand" href="https://uravid.com/">uravid</a>'
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
     . $body
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
     . '</div></body></html>';
 }
 $css = 'body{margin:0;background:#050508;color:#f2f2f5;font-family:sans-serif;line-height:1.7}'
@@ -117,7 +117,7 @@ foreach ($videos as $v) {
     . $watch
     . ($rel ? '<h2 style="font-size:16px;margin-top:28px">' . e($cname) . 'の他の動画</h2><div class="grid">' . $rel . '</div>' : '')
     . '<p class="note">出典: X（' . e($c['handle'] ?? '') . '）の投稿を紹介しています。動画の権利は各クリエイターに帰属します。</p>'
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/v/' . $v['id'] . '.html', $html);
   $keep_v[$v['id'] . '.html'] = true;
@@ -173,7 +173,7 @@ foreach ($creators as $c) {
     . '<a class="btn" href="https://uravid.com/#/creator/' . e($c['id']) . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
     . ($simLinks ? '<h2 style="font-size:16px;margin-top:28px">似ているクリエイター</h2><div>' . $simLinks . '</div>' : '')
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/c/' . $c['id'] . '.html', $html);
   $keep_c[$c['id'] . '.html'] = true;
@@ -235,7 +235,7 @@ foreach ($tagMap as $t => $list) {
     . '<a class="btn" href="https://uravid.com/#/tag/' . $enc . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
     . ($relCreators ? '<h2 style="font-size:16px;margin-top:28px">' . e($t) . 'の人気クリエイター</h2><div>' . $relCreators . '</div>' : '')
-    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/t/' . $t . '.html', $html);
   $keep_t[$t . '.html'] = true;
@@ -255,7 +255,7 @@ $idxHtml = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
   . '<a class="brand" href="https://uravid.com/">uravid</a>'
   . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
   . '<h1>タグ一覧</h1><div>' . $tagLinksIdx . '</div>'
-  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
+  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
     . '</div></body></html>';
 file_put_contents($base . '/tags.html', $idxHtml);
 $urls[] = 'https://uravid.com/tags.html';
@@ -289,7 +289,7 @@ $enHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
   . '<a class="btn" href="https://uravid.com/">Enter uravid</a>'
   . '<h2 style="font-size:16px;margin-top:28px">Popular creators</h2><div>' . $enCreators . '</div>'
   . '<h2 style="font-size:16px;margin-top:28px">Most watched</h2><div class="grid">' . $enCells . '</div>'
-  . '<h2 style="font-size:16px;margin-top:28px">Recommended</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a></p>'
+  . '<h2 style="font-size:16px;margin-top:28px">Recommended</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a></p>'
   . '</div></body></html>';
 file_put_contents($base . '/en.html', $enHtml);
 $urls[] = 'https://uravid.com/en.html';
@@ -425,6 +425,34 @@ $taHtml = plainPage('ThisAVが見れない理由と代わりの見方｜uravid',
   'ThisAVが見れない理由（2023年に閉鎖）と、安全な代替の見方を解説します。公式販売ページとuravidの紹介動画への案内です。', $taBody, $css);
 file_put_contents($base . '/guide/thisav.html', $taHtml);
 $urls[] = 'https://uravid.com/guide/thisav.html';
+$siBody = '<h1>素人動画の探し方｜ジャンル別おすすめの見方</h1>'
+  . '<p>素人動画を探すときは、見る場所ごとに得意なジャンルが違います。X（旧Twitter）発のクリエイター、投稿サイト、販売サイトの3つを使い分けるのが効率的です。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">X発の素人クリエイター</h2><p>いま増えているのは、Xの裏アカウントで短いプレビューを投稿し、フル動画をmyfansなどで販売するクリエイターです。uravidでは本人が投稿した動画を毎日まとめて紹介しています。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">ジャンルから探す</h2><p>ハメ撮り、ソロ、複数プレイなど、ジャンルごとに人気動画が変わります。タグページからジャンル別に探せます。</p>'
+  . '<p><a class="btn" href="/tags.html">タグ一覧から探す</a></p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>';
+$siHtml = plainPage('素人動画の探し方｜ジャンル別のおすすめの見方｜uravid',
+  '素人動画の探し方を解説。X発クリエイター、投稿サイト、販売サイトの使い分けと、ジャンル別の探し方を紹介します。', $siBody, $css);
+file_put_contents($base . '/guide/shiroto.html', $siHtml);
+$urls[] = 'https://uravid.com/guide/shiroto.html';
+$hmBody = '<h1>ハメ撮り動画の探し方と人気クリエイター</h1>'
+  . '<p>ハメ撮りは素人動画の中でも特に人気のジャンルです。uravidで紹介している動画の多くがハメ撮りで、クリエイター本人がXに投稿したプレビューを無料で見られます。</p>'
+  . '<p><a class="btn" href="/t/ハメ撮り.html">ハメ撮りの動画一覧を見る</a></p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>'
+  . '<p class="note">フル動画は各クリエイターの公式販売ページ（myfansなど）で視聴できます。</p>';
+$hmHtml = plainPage('ハメ撮り動画の探し方｜人気クリエイター紹介｜uravid',
+  'ハメ撮り動画の探し方を解説。Xで活動する素人クリエイターのハメ撮り動画を、プレビュー無料で紹介しています。', $hmBody, $css);
+file_put_contents($base . '/guide/hamedori.html', $hmHtml);
+$urls[] = 'https://uravid.com/guide/hamedori.html';
+$uaBody = '<h1>裏垢女子の探し方｜Xで活動するクリエイターの見つけ方</h1>'
+  . '<p>X（旧Twitter）の裏アカウントで活動するクリエイターは、プロフィールに販売ページ（myfansなど）へのリンクを置いていることが多く、投稿される短い動画がプレビューになっています。ただし、フォロワー数の多いアカウントを一つずつ探すのは大変です。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">uravidでまとめて探す</h2><p>uravidでは、Xで活動する素人クリエイター本人が投稿した動画を毎日収集して、再生数順のランキングやクリエイター一覧で紹介しています。気になるクリエイターはお気に入り登録しておくと、新着が分かりやすくなります。</p>'
+  . '<p><a class="btn" href="/platform/myfans.html">myfansの人気クリエイター一覧</a></p>'
+  . '<p><a class="btn" href="/ranking/new.html">新人クリエイター特集を見る</a></p>';
+$uaHtml = plainPage('裏垢女子の探し方｜Xで活動するクリエイターの見つけ方｜uravid',
+  '裏垢女子・Xで活動する素人クリエイターの探し方を解説。フォロワー順・再生数順でまとめて探せるuravidの使い方を紹介します。', $uaBody, $css);
+file_put_contents($base . '/guide/uraaka.html', $uaHtml);
+$urls[] = 'https://uravid.com/guide/uraaka.html';
 $newCs = array();
 foreach ($creators as $c) {
   $mine = array();
