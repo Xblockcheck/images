@@ -671,6 +671,47 @@ function renderTag(tag) {
 }
 
 /* ---------- 検索 ---------- */
+let sfState = { dur: 'all', period: 'all', tags: [], creator: 'all' };
+function sfBarHtml(hits) {
+  const tc = {};
+  hits.forEach(v => (v.tags || []).forEach(t => { tc[t] = (tc[t] || 0) + 1; }));
+  const tagList = Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 12);
+  const cids = [...new Set(hits.map(v => v.creatorId))];
+  const chip = (kind, val, label) =>
+    '<button type="button" class="chip pressable' + (sfState[kind] === val ? ' active' : '') +
+    '" data-sf="' + kind + '" data-sfv="' + val + '">' + label + '</button>';
+  const tagChips = tagList.map(t =>
+    '<button type="button" class="chip pressable' + (sfState.tags.includes(t) ? ' active' : '') +
+    '" data-sftag="' + esc(t) + '">#' + esc(t) + '</button>').join('');
+  const creatorOpts = '<option value="all">クリエイター: すべて</option>' + cids.map(id => {
+    const c = creatorById(id);
+    return c ? '<option value="' + esc(id) + '"' + (sfState.creator === id ? ' selected' : '') + '>' + esc(c.name) + '</option>' : '';
+  }).join('');
+  const active = sfState.dur !== 'all' || sfState.period !== 'all' || sfState.tags.length || sfState.creator !== 'all';
+  return '<div class="sfbar">' +
+    '<div class="sfrow"><span class="sflabel">期間</span>' + chip('period', 'all', 'すべて') + chip('period', 'week', '今週') + chip('period', 'month', '今月') + '</div>' +
+    '<div class="sfrow"><span class="sflabel">長さ</span>' + chip('dur', 'all', 'すべて') + chip('dur', 'short', '〜1分') + chip('dur', 'mid', '1〜10分') + chip('dur', 'long', '10分〜') + '</div>' +
+    (tagList.length ? '<div class="sfrow"><span class="sflabel">タグ</span>' + tagChips + '</div>' : '') +
+    '<div class="sfrow"><select id="sf-creator" class="sfselect">' + creatorOpts + '</select>' +
+    (active ? '<button type="button" class="chip pressable" data-sfclear="1">条件をクリア</button>' : '') + '</div>' +
+    '</div>';
+}
+function applySf(hits) {
+  const now = Date.now();
+  return hits.filter(v => {
+    if (sfState.creator !== 'all' && v.creatorId !== sfState.creator) return false;
+    if (sfState.dur === 'short' && !(v.duration <= 60)) return false;
+    if (sfState.dur === 'mid' && !(v.duration > 60 && v.duration < 600)) return false;
+    if (sfState.dur === 'long' && !(v.duration >= 600)) return false;
+    if (sfState.period !== 'all') {
+      const days = sfState.period === 'week' ? 7 : 30;
+      if (now - new Date(v.postedAt).getTime() > days * 86400000) return false;
+    }
+    if (sfState.tags.length && !sfState.tags.every(t => (v.tags || []).includes(t))) return false;
+    return true;
+  });
+}
+
 function renderSearch(q) {
   if (!state.loaded) { rerenderCurrent = null; setView(skeletonCards(6)); return; }
   const needle = (q || '').toLowerCase();
@@ -680,16 +721,23 @@ function renderSearch(q) {
       const hay = (v.title + ' ' + c.name + ' ' + c.handle + ' ' + (v.tags || []).join(' ')).toLowerCase();
       return hay.includes(needle);
     });
-    const vids = sortVideos(hits, sortMode);
+    const filtered = applySf(hits);
+    const vids = sortVideos(filtered, sortMode);
     if (window.__lastSearchQ !== needle) {
       window.__lastSearchQ = needle;
       trackHit('search', '', 0, { s: q, n: hits.length });
     }
+    const sub = hits.length === filtered.length
+      ? '「' + esc(q) + '」の検索結果 ' + hits.length + ' 件'
+      : '「' + esc(q) + '」の検索結果 ' + hits.length + ' 件中、絞り込みで ' + filtered.length + ' 件';
     setView(
       '<h1 class="page-title blur-in">検索結果</h1>' +
-      '<p class="page-sub">「' + esc(q) + '」の検索結果 ' + hits.length + ' 件</p>' +
+      '<p class="page-sub">' + sub + '</p>' +
       sortBarHtml() +
-      (hits.length ? gridHtml(vids, sortMode === 'popular', 'plain') : '<div class="empty-box"><p class="empty">見つかりませんでした。<br>別の言葉で試すか、タグから探してみてください。</p><a class="btn btn-primary pressable" href="#/tags">タグ一覧へ</a></div>')
+      (hits.length ? sfBarHtml(hits) : '') +
+      (filtered.length ? gridHtml(vids, sortMode === 'popular', 'plain')
+        : hits.length ? '<div class="empty-box"><p class="empty">条件に合う動画がありません。<br>絞り込み条件を変えてみてください。</p><button type="button" class="btn btn-primary pressable" data-sfclear="1">条件をクリア</button></div>'
+        : '<div class="empty-box"><p class="empty">見つかりませんでした。<br>別の言葉で試すか、タグから探してみてください。</p><a class="btn btn-primary pressable" href="#/tags">タグ一覧へ</a></div>')
     );
   };
   rerenderCurrent = draw;
@@ -773,6 +821,30 @@ function route() {
   else renderHome();
 }
 window.addEventListener('hashchange', route);
+
+/* 検索フィルタの委譲ハンドラ */
+view.addEventListener('click', e => {
+  const sf = e.target.closest('[data-sf]');
+  if (sf) { sfState[sf.dataset.sf] = sf.dataset.sfv; if (rerenderCurrent) rerenderCurrent(); return; }
+  const sft = e.target.closest('[data-sftag]');
+  if (sft) {
+    const t = sft.dataset.sftag;
+    const i = sfState.tags.indexOf(t);
+    if (i >= 0) sfState.tags.splice(i, 1); else sfState.tags.push(t);
+    if (rerenderCurrent) rerenderCurrent();
+    return;
+  }
+  if (e.target.closest('[data-sfclear]')) {
+    sfState = { dur: 'all', period: 'all', tags: [], creator: 'all' };
+    if (rerenderCurrent) rerenderCurrent();
+  }
+});
+view.addEventListener('change', e => {
+  if (e.target.id === 'sf-creator') {
+    sfState.creator = e.target.value;
+    if (rerenderCurrent) rerenderCurrent();
+  }
+});
 
 /* 並び替えボタンの委譲ハンドラ */
 view.addEventListener('click', e => {
@@ -939,6 +1011,14 @@ function fillDetail(v) {
   wn.hidden = false;
   wn.innerHTML = '<span class="live-dot"></span>' + watchingNow(v) + '人が今見ています';
   $('#detail-source').href = v.sourceUrl || '#';
+  const rbox = $('#detail-report');
+  if (rbox) {
+    rbox.hidden = true;
+    $('#report-detail').value = '';
+    $('#report-reason').selectedIndex = 0;
+    $('#report-done').hidden = true;
+    $('#report-send').hidden = false;
+  }
   updateFavBtn();
 
   // ハッシュタグ
@@ -1037,6 +1117,39 @@ $('#detail-fav').addEventListener('click', () => {
   updateFavBtn();
   document.querySelectorAll('[data-fav="' + currentDetailId + '"]').forEach(b => b.classList.toggle('active', now));
   showToast(now ? 'お気に入りに登録しました' : 'お気に入りから外しました');
+});
+
+$('#detail-report-open').addEventListener('click', () => {
+  const rbox = $('#detail-report');
+  if (rbox) rbox.hidden = !rbox.hidden;
+});
+$('#report-send').addEventListener('click', async () => {
+  if (!currentDetailId) return;
+  const btn = $('#report-send');
+  btn.disabled = true;
+  try {
+    const res = await fetch('report.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        v: currentDetailId,
+        reason: $('#report-reason').value,
+        detail: $('#report-detail').value.slice(0, 500)
+      })
+    });
+    const j = await res.json();
+    if (j && j.ok) {
+      btn.hidden = true;
+      $('#report-done').hidden = false;
+      showToast('報告を受け付けました');
+    } else {
+      showToast('送信できませんでした');
+      btn.disabled = false;
+    }
+  } catch (err) {
+    showToast('送信できませんでした');
+    btn.disabled = false;
+  }
 });
 
 $('#detail-share').addEventListener('click', () => {
