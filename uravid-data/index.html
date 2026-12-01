@@ -24,7 +24,7 @@
 <meta property="og:image" content="https://pbs.twimg.com/amplify_video_thumb/2095470207666106368/img/uMKbEeLb6xPX_u-O.jpg">
 <meta property="og:url" content="https://uravid.com/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css?v=20261202b">
+<link rel="stylesheet" href="css/style.css?v=20261202c">
 </head>
 <body>
 
@@ -169,6 +169,22 @@
       <a id="detail-source" class="btn btn-ghost btn-wide pressable" href="#" target="_blank" rel="noopener">投稿元（X）で見る</a>
       <button id="detail-share" class="btn btn-ghost btn-wide pressable" type="button">Xでシェア</button>
       <a class="btn btn-ghost btn-wide pressable" href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom（新着を毎日ポスト）</a>
+      <button id="detail-report-open" class="btn btn-ghost btn-wide pressable" type="button">問題を報告</button>
+      <div id="detail-report" class="report-box" hidden>
+        <label class="report-label">報告の種類
+          <select id="report-reason" class="sfselect">
+            <option value="リンク切れ">リンク切れ・再生できない</option>
+            <option value="情報の間違い">動画情報の間違い</option>
+            <option value="重複登録">重複登録</option>
+            <option value="不適切な掲載">不適切な掲載</option>
+            <option value="権利侵害の申告">権利侵害の申告</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+        <textarea id="report-detail" class="report-text" rows="3" maxlength="500" placeholder="詳しく書けます（任意）"></textarea>
+        <button id="report-send" class="btn btn-primary btn-wide pressable" type="button">送信する</button>
+        <p id="report-done" class="report-done" hidden>報告を受け付けました。内容を確認します。</p>
+      </div>
     </div>
   </div>
 </div>
@@ -183,6 +199,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=20261202b"></script>
+<script src="js/app.js?v=20261202c"></script>
 </body>
 </html>
