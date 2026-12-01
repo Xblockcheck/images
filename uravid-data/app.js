@@ -681,6 +681,10 @@ function renderSearch(q) {
       return hay.includes(needle);
     });
     const vids = sortVideos(hits, sortMode);
+    if (window.__lastSearchQ !== needle) {
+      window.__lastSearchQ = needle;
+      trackHit('search', '', 0, { s: q, n: hits.length });
+    }
     setView(
       '<h1 class="page-title blur-in">検索結果</h1>' +
       '<p class="page-sub">「' + esc(q) + '」の検索結果 ' + hits.length + ' 件</p>' +
@@ -1460,7 +1464,7 @@ reelsTrack.addEventListener('waiting', e => {
 }, true);
 
 /* ---------- アクセス計測（自前ビーコン、外部サービス不使用） ---------- */
-function trackHit(t, v, q) {
+function trackHit(t, v, q, extra) {
   try {
     var isFirst = !sessionStorage.getItem('uv_pv');
     if (t === 'pv') sessionStorage.setItem('uv_pv', '1');
@@ -1471,6 +1475,7 @@ function trackHit(t, v, q) {
       q: q || 0,
       r: (t === 'pv' && isFirst) ? (document.referrer || '') : ''
     });
+    if (extra) { var pl = JSON.parse(payload); for (var k in extra) pl[k] = extra[k]; payload = JSON.stringify(pl); }
     var url = '/track.php';
     if (navigator.sendBeacon) {
       navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
