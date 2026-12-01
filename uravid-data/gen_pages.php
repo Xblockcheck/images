@@ -230,6 +230,8 @@ foreach ($tagMap as $t => $list) {
     $ldItems[] = array('@type' => 'ListItem', 'position' => $pos, 'url' => 'https://uravid.com/v/' . $v['id'] . '.html', 'name' => $v['title']);
   }
   $ldTag = array('@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $t . 'の動画一覧', 'numberOfItems' => count($list), 'itemListElement' => $ldItems);
+  $guideMap = array('ハメ撮り' => array('/guide/hamedori.html', 'ハメ撮り動画の探し方'), '素人' => array('/guide/shiroto.html', '素人動画の探し方'));
+  $guideLink = isset($guideMap[$t]) ? '<p class="meta">関連ガイド: <a href="' . $guideMap[$t][0] . '">' . $guideMap[$t][1] . '</a></p>' : '';
   $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($pageTitle) . '</title>'
@@ -248,7 +250,7 @@ foreach ($tagMap as $t => $list) {
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
     . '<h1>' . e($t) . 'の動画</h1>'
     . '<p class="meta">動画 ' . count($list) . '本 / 総再生数 ' . number_format($ttotal) . '回</p>'
-    . '<p>' . e($intro) . '</p>'
+    . '<p>' . e($intro) . '</p>' . $guideLink
     . '<a class="btn" href="https://uravid.com/#/tag/' . $enc . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
     . ($relCreators ? '<h2 style="font-size:16px;margin-top:28px">' . e($t) . 'の人気クリエイター</h2><div>' . $relCreators . '</div>' : '')
@@ -610,6 +612,21 @@ $tmBody = '<h1>利用規約</h1>'
   . '<h2 style="font-size:16px;margin-top:24px">権利者の方へ</h2><p>掲載の削除をご希望の場合は<a href="/removal.html">削除申請窓口</a>からご連絡ください。</p>';
 file_put_contents($base . '/terms.html', plainPage('利用規約｜uravid', 'uravidの利用規約。年齢制限、コンテンツ、禁止事項について。', $tmBody, $css));
 $urls[] = 'https://uravid.com/terms.html';
+// Round6: internal-link block (popular tags) injected into all generated pages
+$tagNavLinks = array();
+foreach (array_slice($sortedTags, 0, 8) as $tn) { $tagNavLinks[] = '<a href="/t/' . urlencode($tn) . '.html">' . e($tn) . '</a>'; }
+$tagNavHtml = '<h2 style="font-size:16px;margin-top:28px">人気タグ</h2><p>' . implode(' ／ ', $tagNavLinks) . '</p>';
+$injectFiles = array($base . '/tags.html', $base . '/removal.html', $base . '/privacy.html', $base . '/terms.html');
+foreach (array('/v/*.html', '/c/*.html', '/t/*.html', '/ranking/*.html', '/guide/*.html', '/platform/*.html', '/list/*.html') as $pat) {
+  foreach (glob($base . $pat) as $f) { $injectFiles[] = $f; }
+}
+foreach ($injectFiles as $f) {
+  $h = file_get_contents($f);
+  if ($h === false || strpos($h, '人気タグ') !== false) continue;
+  $cnt = 0;
+  $h2 = str_replace('<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2>', $tagNavHtml . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2>', $h, $cnt);
+  if ($cnt) file_put_contents($f, $h2);
+}
 $sm = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 foreach ($urls as $u) {
   $pr = '0.5';
