@@ -95,7 +95,15 @@ foreach ($videos as $v) {
     : $v['thumb'];
   $watch = '';
   if (!empty($v['watchUrl'])) {
-    $watch = '<a class="btn2" href="' . e($v['watchUrl']) . '" rel="sponsored noopener" target="_blank">myfansで続きを見る</a><p class="note">PR: 外部サイト myfans の販売ページへ移動します</p>';
+    $notes = array(
+      'own' => 'この動画の本編（フル）ページへ移動します',
+      'post' => 'このクリエイターの販売ページへ移動します',
+      'profile' => 'このクリエイターのmyfansトップページへ移動します',
+      'direct' => 'このクリエイターのmyfansページへ移動します',
+    );
+    $lt = isset($v['linkType']) ? $v['linkType'] : '';
+    $noteHtml = isset($notes[$lt]) ? '<p class="note">' . $notes[$lt] . '</p>' : '';
+    $watch = '<a class="btn2" href="' . e($v['watchUrl']) . '" rel="sponsored noopener" target="_blank">myfansで続きを見る</a><p class="note">PR: 外部サイト myfans の販売ページへ移動します</p>' . $noteHtml;
   }
   $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
