@@ -1,0 +1,33 @@
+<?php
+// uravid analytics daily summary (key required)
+$KEY = '8b383b15c5be9b144c398fd4';
+if (!isset($_GET['k']) || !hash_equals($KEY, (string)$_GET['k'])) { http_response_code(403); exit('forbidden'); }
+header('Content-Type: application/json; charset=utf-8');
+$day = isset($_GET['d']) ? preg_replace('/[^0-9\-]/', '', (string)$_GET['d']) : gmdate('Y-m-d', time() + 9 * 3600);
+$file = dirname(__DIR__) . '/uravid_logs/hits-' . $day . '.log';
+$out = array('day' => $day, 'pv' => 0, 'visitors' => 0, 'plays' => 0, 'clicks' => 0,
+             'top_videos' => array(), 'referrers' => array(), 'routes' => array());
+if (is_file($file)) {
+    $users = array(); $plays = array(); $refs = array(); $routes = array();
+    $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $ln) {
+        $e = json_decode($ln, true);
+        if (!$e || !isset($e['t'])) continue;
+        if ($e['t'] === 'pv') {
+            $out['pv']++;
+            if (!empty($e['u'])) $users[$e['u']] = 1;
+            if (!empty($e['r'])) $refs[$e['r']] = (isset($refs[$e['r']]) ? $refs[$e['r']] : 0) + 1;
+            if (!empty($e['p'])) $routes[$e['p']] = (isset($routes[$e['p']]) ? $routes[$e['p']] : 0) + 1;
+        } elseif ($e['t'] === 'play') {
+            $out['plays']++;
+            if (!empty($e['v'])) $plays[$e['v']] = (isset($plays[$e['v']]) ? $plays[$e['v']] : 0) + 1;
+        } elseif ($e['t'] === 'click') {
+            $out['clicks']++;
+        }
+    }
+    $out['visitors'] = count($users);
+    arsort($plays);  $out['top_videos'] = array_slice($plays, 0, 10, true);
+    arsort($refs);   $out['referrers']  = array_slice($refs, 0, 10, true);
+    arsort($routes); $out['routes']     = array_slice($routes, 0, 10, true);
+}
+echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
