@@ -1435,3 +1435,23 @@ button.tab {
   padding: 4px;
   cursor: pointer;
 }
+
+/* 検索フィルタ */
+.sfbar { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.sfrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sflabel { font-size: 12px; color: var(--muted, #9a9aad); width: 34px; flex: none; }
+.sfselect {
+  background: var(--surface, #17171f); color: var(--text, #e8e8ee);
+  border: 1px solid var(--border, #2a2a35); border-radius: 10px;
+  padding: 8px 10px; font-size: 14px; max-width: 100%;
+}
+/* 問題報告 */
+.report-box { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; text-align: left; }
+.report-box[hidden] { display: none; }
+.report-label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted, #9a9aad); }
+.report-text {
+  background: var(--surface, #17171f); color: var(--text, #e8e8ee);
+  border: 1px solid var(--border, #2a2a35); border-radius: 10px;
+  padding: 10px; font-size: 16px; resize: vertical;
+}
+.report-done { font-size: 14px; color: var(--accent, #ff2d55); }
