@@ -989,6 +989,8 @@ function fillDetail(v) {
     vid.onerror = () => {
       if (v.previewUrl && vid.src.indexOf(v.previewUrl) === -1) vid.src = v.previewUrl;
     };
+    vid.addEventListener('ended', () => { const w = $('#detail-watch'); if (w) w.classList.add('cta-pulse'); });
+    vid.addEventListener('play', () => { const w = $('#detail-watch'); if (w) w.classList.remove('cta-pulse'); });
     wrap.appendChild(vid);
   } else {
     img.hidden = false;
@@ -999,7 +1001,15 @@ function fillDetail(v) {
   $('#detail-duration').textContent = fmtDuration(v.duration);
   $('#detail-title').textContent = v.title;
   $('#detail-watch').href = v.watchUrl || '#';
+  $('#detail-watch').dataset.vid = v.id;
+  $('#detail-watch').classList.remove('cta-pulse');
   $('#detail-pr').hidden = !v.watchUrl;
+  const ln = $('#detail-link-note');
+  if (ln) {
+    const lt = linkNoteText(v);
+    ln.textContent = lt;
+    ln.hidden = !lt;
+  }
   $('#detail-avatar').src = c.avatar;
   $('#detail-creator-name').textContent = c.name;
   $('#detail-creator-date').textContent = fmtRelative(v.postedAt) + 'に投稿';
@@ -1226,6 +1236,17 @@ function updateSoundBtn() {
   $('#reels-sound').innerHTML = reelsMuted ? SOUND_OFF_SVG : SOUND_ON_SVG;
 }
 
+const LINK_NOTES = {
+  own: 'この動画の本編（フル）ページへ移動します',
+  post: 'このクリエイターの販売ページへ移動します',
+  profile: 'このクリエイターのmyfansトップページへ移動します',
+  direct: 'このクリエイターのmyfansページへ移動します'
+};
+function linkNoteText(v) {
+  if (!v || !v.watchUrl) return '';
+  return LINK_NOTES[v.linkType] || '';
+}
+
 function reelSlide(v) {
   const c = creatorById(v.creatorId) || { name: '', avatar: '', id: '' };
   const tags = (v.tags || []).slice(0, 3)
@@ -1233,13 +1254,14 @@ function reelSlide(v) {
   const shareBtn = '<button type="button" class="btn reel-share pressable" data-rshare="' + esc(v.id) + '">' + SHARE_SVG + 'シェア</button>';
   const watch = '<div class="reel-watch-row">' +
     (v.watchUrl
-      ? '<a class="btn btn-primary reel-watch" href="' + esc(v.watchUrl) + '" target="_blank" rel="noopener sponsored">' +
+      ? '<a class="btn btn-primary reel-watch" data-vid="' + esc(v.id) + '" href="' + esc(v.watchUrl) + '" target="_blank" rel="noopener sponsored">' +
         '<svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' +
         'myfansで続きを見る</a>'
       : '') +
     shareBtn +
     '</div>' +
-    (v.watchUrl ? '<p class="reel-pr">PR：外部サイト myfans の販売ページへ移動します</p>' : '');
+    (v.watchUrl ? '<p class="reel-pr">PR：外部サイト myfans の販売ページへ移動します</p>' : '') +
+    (v.watchUrl && LINK_NOTES[v.linkType] ? '<p class="reel-link-note">' + LINK_NOTES[v.linkType] + '</p>' : '');
   return '<section class="reel-slide">' +
     '<video class="reel-video' + (isPortrait(v) ? ' fill' : '') + '" playsinline loop preload="none" referrerpolicy="no-referrer" poster="' + esc(v.thumb) + '" data-vid="' + esc(v.id) + '" data-src="' + esc(v.previewUrl || v.videoUrl || '') + '"></video>' +
     '<img class="reel-poster' + (isPortrait(v) ? ' fill' : '') + '" src="' + esc(v.thumb) + '" alt="" aria-hidden="true">' +
@@ -1617,7 +1639,9 @@ document.addEventListener('click', function (e) {
   if (!a) return;
   var h = a.getAttribute('href') || '';
   if (h.indexOf('mfco.link') !== -1 || h.indexOf('myfans.jp') !== -1) {
-    var cvid = (typeof currentDetailId !== 'undefined' && currentDetailId) ? currentDetailId : '';
+    var holder = a.closest ? a.closest('[data-vid]') : null;
+    var cvid = (holder && holder.dataset && holder.dataset.vid) ? holder.dataset.vid
+      : ((typeof currentDetailId !== 'undefined' && currentDetailId) ? currentDetailId : '');
     var cnow = Date.now();
     if (cvid && clickLastByVid[cvid] && cnow - clickLastByVid[cvid] < 30000) return;
     if (cvid) clickLastByVid[cvid] = cnow;
