@@ -11,7 +11,7 @@ foreach ($vids as $v) { $title[$v['id']] = $v['title']; }
 foreach ($crs as $c) { $cname[$c['id']] = $c['name']; }
 function he($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function dayAgg($logDir, $day) {
-    $a = array('pv' => 0, 'plays' => 0, 'clicks' => 0, 'favs' => 0, 'users' => array(),
+    $a = array('pv' => 0, 'plays' => 0, 'clicks' => 0, 'favs' => 0, 'lpv' => 0, 'users' => array(),
                'playsBy' => array(), 'clicksBy' => array(), 'favsBy' => array(),
                'refs' => array(), 'searches' => array(), 'zero' => array(),
                'prog' => array(25 => 0, 50 => 0, 75 => 0, 90 => 0));
@@ -33,6 +33,9 @@ function dayAgg($logDir, $day) {
             case 'click':
                 $a['clicks']++;
                 if (!empty($e['v'])) $a['clicksBy'][$e['v']] = (isset($a['clicksBy'][$e['v']]) ? $a['clicksBy'][$e['v']] : 0) + 1;
+                break;
+            case 'lpv':
+                $a['lpv']++;
                 break;
             case 'fav':
                 $a['favs']++;
@@ -60,7 +63,7 @@ foreach ($days as $d) { $daily[$d] = dayAgg($logDir, $d); }
 $week = dayAgg($logDir, $today);
 foreach (array_slice($days, -7, 6) as $d) {
     $w = $daily[$d];
-    $week['pv'] += $w['pv']; $week['plays'] += $w['plays']; $week['clicks'] += $w['clicks']; $week['favs'] += $w['favs'];
+    $week['pv'] += $w['pv']; $week['plays'] += $w['plays']; $week['clicks'] += $w['clicks']; $week['favs'] += $w['favs']; $week['lpv'] += $w['lpv'];
     foreach (array('playsBy', 'clicksBy', 'favsBy', 'refs', 'searches', 'zero') as $k) {
         foreach ($w[$k] as $kk => $vv) { $week[$k][$kk] = (isset($week[$k][$kk]) ? $week[$k][$kk] : 0) + $vv; }
     }
@@ -94,9 +97,11 @@ a{color:#7ab8ff}
 <div class="card">今日の訪問者<b><?php echo count($t['users']); ?></b></div>
 <div class="card">今日の再生<b><?php echo $t['plays']; ?></b></div>
 <div class="card">今日のクリック<b><?php echo $t['clicks']; ?></b></div>
+<div class="card">今日の個別ページ着地<b><?php echo $t['lpv']; ?></b></div>
 <div class="card">今日のお気に入り<b><?php echo $t['favs']; ?></b></div>
 <div class="card">直近7日のPV<b><?php echo $week['pv']; ?></b></div>
 <div class="card">直近7日のクリック<b><?php echo $week['clicks']; ?></b></div>
+<div class="card">直近7日の個別ページ着地<b><?php echo $week['lpv']; ?></b></div>
 </div>
 <h2>日別推移（30日）</h2>
 <table><tr><th>日付</th><th class="num">PV</th><th></th><th class="num">訪問者</th><th class="num">再生</th><th class="num">クリック</th><th class="num">お気に入り</th></tr>
