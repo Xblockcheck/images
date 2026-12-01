@@ -147,6 +147,45 @@ function toggleFav(id) {
   return true;
 }
 
+/* ---------- お気に入りクリエイター・視聴履歴・再訪チェック（端末内のみ） ---------- */
+const FAVC_KEY = 'uravid_fav_creators';
+let favCreators = [];
+try { favCreators = JSON.parse(localStorage.getItem(FAVC_KEY) || '[]'); } catch (e) { favCreators = []; }
+if (!Array.isArray(favCreators)) favCreators = [];
+function isFavCreator(id) { return favCreators.includes(id); }
+function toggleFavCreator(id) {
+  if (isFavCreator(id)) favCreators = favCreators.filter(x => x !== id);
+  else favCreators.unshift(id);
+  try { localStorage.setItem(FAVC_KEY, JSON.stringify(favCreators)); } catch (e) {}
+  return isFavCreator(id);
+}
+const HIST_KEY = 'uravid_history';
+let watchHistory = [];
+try { watchHistory = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { watchHistory = []; }
+if (!Array.isArray(watchHistory)) watchHistory = [];
+function recordHistory(id) {
+  watchHistory = watchHistory.filter(h => h.id !== id);
+  watchHistory.unshift({ id: id, ts: Date.now() });
+  watchHistory = watchHistory.slice(0, 50);
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(watchHistory)); } catch (e) {}
+}
+let prevVisitTs = 0;
+try { prevVisitTs = parseInt(localStorage.getItem('uravid_last_visit') || '0', 10) || 0; } catch (e) {}
+let newSinceCount = -1;
+function computeNewSince() {
+  if (newSinceCount >= 0) return newSinceCount;
+  newSinceCount = 0;
+  if (prevVisitTs) {
+    newSinceCount = state.videos.filter(v => new Date(v.postedAt).getTime() > prevVisitTs).length;
+  }
+  try { localStorage.setItem('uravid_last_visit', String(Date.now())); } catch (e) {}
+  return newSinceCount;
+}
+function creatorNewCount(cid) {
+  if (!prevVisitTs) return 0;
+  return state.videos.filter(v => v.creatorId === cid && new Date(v.postedAt).getTime() > prevVisitTs).length;
+}
+
 /* ---------- データ ---------- */
 const state = { creators: [], videos: [], loaded: false };
 const creatorById = id => state.creators.find(c => c.id === id);
@@ -415,8 +454,13 @@ function renderHome() {
     ? '<h2 class="section-title hrow-second">今週投稿の人気Top3</h2><div class="rank-list">' +
       top3.map((v, i) => rankRow(v, i + 1)).join('') + '</div>'
     : '';
+  const nsc = computeNewSince();
+  const newBanner = nsc > 0
+    ? '<p class="new-banner">前回の訪問から <strong>' + nsc + '本</strong> の新着が追加されました</p>'
+    : '';
   setView(
     '<h1 class="page-title blur-in">新着動画</h1><p class="page-sub">最新の投稿から表示しています</p>' +
+    newBanner +
     '<div class="hrow-head"><h2 class="section-title">人気の動画</h2><a class="hrow-more pressable" href="#/popular">すべて見る</a></div>' +
     '<div class="hrow-track">' + popular.map(v => videoCard(v, null, 'h')).join('') + '</div>' +
     '<div class="hrow-head hrow-second"><h2 class="section-title">人気クリエイター</h2><a class="hrow-more pressable" href="#/creators">すべて見る</a></div>' +
@@ -535,6 +579,21 @@ function renderCreator(id) {
     }
     const isSales = !/x\.com|bsky\.app/.test(watchUrl);
     const tags = (c.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('');
+    const top5 = [...all].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
+    const top5Html = top5.length >= 3
+      ? '<h2 class="section-title">' + esc(c.name) + 'の人気動画Top5</h2><div class="rank-list">' +
+        top5.map((v, i) => rankRow(v, i + 1)).join('') + '</div>'
+      : '';
+    const myTags = new Set(c.tags || []);
+    const similar = state.creators
+      .filter(x => x.id !== id)
+      .map(x => ({ x, s: (x.tags || []).filter(t => myTags.has(t)).length }))
+      .filter(r => r.s > 0)
+      .sort((a, b) => b.s - a.s || (b.x.followers || 0) - (a.x.followers || 0))
+      .slice(0, 8).map(r => r.x);
+    const similarHtml = similar.length
+      ? '<h2 class="section-title">似ているクリエイター</h2><div class="crow-track">' + similar.map(crowItem).join('') + '</div>'
+      : '';
     setView(
       '<a class="back-link pressable" href="#/creators">‹ クリエイター一覧へ</a>' +
       '<div class="creator-head">' +
@@ -549,8 +608,11 @@ function renderCreator(id) {
       '<a class="btn btn-primary creator-watch pressable" href="' + esc(watchUrl) + '" target="_blank" rel="noopener">フル動画を見る</a>' +
       (isSales ? '<p class="creator-pr">PR：この先はクリエイターの販売ページで続きが見られます</p>' : '') +
       '<button type="button" class="btn btn-ghost creator-share pressable" data-share="' + esc(c.name + 'の動画まとめ | uravid') + '" data-url="https://uravid.com/">Xでシェア</button>' +
+      '<button type="button" class="btn btn-ghost creator-favc pressable" data-favc="' + esc(c.id) + '">' + (isFavCreator(c.id) ? 'お気に入りクリエイター登録済み（タップで解除）' : 'お気に入りクリエイターに登録') + '</button>' +
+      top5Html +
       sortBarHtml(mode, true) +
-      gridHtml(vids, mode === 'popular', 'plain')
+      gridHtml(vids, mode === 'popular', 'plain') +
+      similarHtml
     );
   };
   rerenderCurrent = draw;
@@ -636,11 +698,28 @@ function renderFavorites() {
   const vids = favorites
     .map(id => state.videos.find(v => v.id === id))
     .filter(Boolean);
+  const fcList = favCreators.map(id => creatorById(id)).filter(Boolean);
+  const fcHtml = fcList.length
+    ? '<h2 class="section-title">お気に入りクリエイター</h2><div class="crow-track">' +
+      fcList.map(c => {
+        const n = creatorNewCount(c.id);
+        return '<span class="crow-wrap">' + crowItem(c) + (n ? '<span class="new-badge">新着' + n + '</span>' : '') + '</span>';
+      }).join('') + '</div>'
+    : '';
+  const histVids = watchHistory
+    .map(h => state.videos.find(v => v.id === h.id))
+    .filter(Boolean)
+    .slice(0, 20);
+  const histHtml = histVids.length
+    ? '<h2 class="section-title">最近見た動画</h2>' + gridHtml(histVids, false, 'plain')
+    : '';
   setView(
     '<h1 class="page-title blur-in">お気に入り</h1>' +
     '<p class="page-sub">この端末に保存した動画です（' + vids.length + ' 本）</p>' +
+    fcHtml +
     (vids.length ? gridHtml(vids, false, 'plain')
-      : '<div class="empty-box"><p class="empty">まだお気に入りがありません。<br>気になる動画のハートを押すと、ここに保存されます。</p><a class="btn btn-primary pressable" href="#/popular">人気動画を見にいく</a></div>')
+      : '<div class="empty-box"><p class="empty">まだお気に入りがありません。<br>気になる動画のハートを押すと、ここに保存されます。</p><a class="btn btn-primary pressable" href="#/popular">人気動画を見にいく</a></div>') +
+    histHtml
   );
 }
 
@@ -862,10 +941,10 @@ function fillDetail(v) {
     .map(t => '<a class="chip pressable" href="#/tag/' + encodeURIComponent(t) + '">#' + esc(t) + '</a>')
     .join('');
 
-  // 同じクリエイターの他の動画
+  // 同じクリエイターの他の動画（人気順）
   const others = state.videos
     .filter(x => x.creatorId === v.creatorId && x.id !== v.id)
-    .sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt))
+    .sort((a, b) => (b.views || 0) - (a.views || 0))
     .slice(0, 10);
   $('#detail-others-wrap').hidden = !others.length;
   if (others.length) {
@@ -892,6 +971,7 @@ function openDetail(id, thumbEl) {
   stopPreview();
   const v = state.videos.find(x => x.id === id);
   if (!v) return;
+  recordHistory(id);
   lastThumbEl = thumbEl || null;
   const show = () => {
     fillDetail(v);
@@ -963,6 +1043,13 @@ $('#detail-share').addEventListener('click', () => {
 });
 
 document.addEventListener('click', e => {
+  const favcBtn = e.target.closest('[data-favc]');
+  if (favcBtn) {
+    const now = toggleFavCreator(favcBtn.dataset.favc);
+    showToast(now ? 'お気に入りクリエイターに登録しました' : 'お気に入りクリエイターから外しました');
+    if (rerenderCurrent) rerenderCurrent();
+    return;
+  }
   const favBtn = e.target.closest('[data-fav]');
   if (favBtn && !favBtn.closest('#reels') && !favBtn.closest('.detail-sheet')) {
     const now = toggleFav(favBtn.dataset.fav);
