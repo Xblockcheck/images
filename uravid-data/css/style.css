@@ -437,6 +437,21 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .card-fav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 .card-fav.active { color: var(--accent); }
 .card-fav.active svg { fill: currentColor; }
+.card-share {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: 6px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+.card-share svg { width: 15px; height: 15px; fill: currentColor; }
 .card-creator[data-creator-link] { cursor: pointer; }
 
 /* ---------- 今見てる演出 ---------- */
