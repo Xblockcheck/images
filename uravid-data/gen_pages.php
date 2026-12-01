@@ -556,7 +556,7 @@ foreach ($creators as $c) {
 foreach ($tagMap as $t => $list) {
   $tl = $list;
   usort($tl, function ($a, $b) { return strcmp($b['postedAt'], $a['postedAt']); });
-  $fn = 'tag-' . urlencode($t) . '.xml';
+  $fn = 'tag-' . $t . '.xml';
   file_put_contents($base . '/feed/' . $fn, $mkFeed('uravid ' . $t . ' の新着動画', 'https://uravid.com/t/' . urlencode($t) . '.html', $t . 'の新着動画フィード', array_slice($tl, 0, 20)));
   $keep_feed[$fn] = true;
 }
