@@ -143,6 +143,7 @@ function toggleFav(id) {
   }
   favorites.unshift(id);
   saveFavs();
+  if (typeof trackHit === 'function') trackHit('fav', id);
   return true;
 }
 
@@ -1362,7 +1363,7 @@ reelsTrack.addEventListener('waiting', e => {
 }, true);
 
 /* ---------- アクセス計測（自前ビーコン、外部サービス不使用） ---------- */
-function trackHit(t, v) {
+function trackHit(t, v, q) {
   try {
     var isFirst = !sessionStorage.getItem('uv_pv');
     if (t === 'pv') sessionStorage.setItem('uv_pv', '1');
@@ -1370,6 +1371,7 @@ function trackHit(t, v) {
       t: t,
       p: location.hash || '#/',
       v: v || '',
+      q: q || 0,
       r: (t === 'pv' && isFirst) ? (document.referrer || '') : ''
     });
     var url = '/track.php';
@@ -1392,5 +1394,23 @@ document.addEventListener('click', function (e) {
   var h = a.getAttribute('href') || '';
   if (h.indexOf('mfco.link') !== -1 || h.indexOf('myfans.jp') !== -1) {
     trackHit('click', (typeof currentDetailId !== 'undefined' && currentDetailId) ? currentDetailId : '');
+  }
+}, true);
+/* 視聴完了率（25/50/75/90%到達を動画ごとに1回ずつ記録） */
+var progSeen = new WeakMap();
+document.addEventListener('timeupdate', function (e) {
+  var el = e.target;
+  if (!el || el.tagName !== 'VIDEO' || !el.dataset || !el.dataset.vid) return;
+  var d = el.duration;
+  if (!d || !isFinite(d) || d <= 0) return;
+  var seen = progSeen.get(el);
+  if (!seen) { seen = {}; progSeen.set(el, seen); }
+  var pct = (el.currentTime / d) * 100;
+  var qs = [25, 50, 75, 90];
+  for (var i = 0; i < qs.length; i++) {
+    if (pct >= qs[i] && !seen[qs[i]]) {
+      seen[qs[i]] = 1;
+      trackHit('prog', el.dataset.vid, qs[i]);
+    }
   }
 }, true);
