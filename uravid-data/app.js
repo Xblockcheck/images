@@ -1511,6 +1511,15 @@ function maybeShowPwaBanner() {
   });
 }
 
+const pwaAddLink = $('#pwa-add-link');
+if (pwaAddLink) {
+  if (isStandalone()) pwaAddLink.hidden = true;
+  pwaAddLink.addEventListener('click', () => {
+    try { localStorage.removeItem('uravid_pwa_dismissed'); } catch (e) { /* noop */ }
+    maybeShowPwaBanner();
+  });
+}
+
 /* ---------- 引っ張ってランダム切り替え（新着＆リール） ----------
    画面の一番上で下に引っ張ると、動画の並びがランダムに切り替わる */
 const pullInd = $('#pull-indicator');
