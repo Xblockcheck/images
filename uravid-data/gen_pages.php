@@ -9,6 +9,7 @@ $cmap = array();
 foreach ($creators as $c) { $cmap[$c['id']] = $c; }
 if (!is_dir($base . '/v')) mkdir($base . '/v', 0755, true);
 if (!is_dir($base . '/c')) mkdir($base . '/c', 0755, true);
+if (!is_dir($base . '/t')) mkdir($base . '/t', 0755, true);
 function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function dur($s) { $s = (int)$s; return sprintf('%d:%02d', intdiv($s, 60), $s % 60); }
 $css = 'body{margin:0;background:#050508;color:#f2f2f5;font-family:sans-serif;line-height:1.7}'
@@ -83,6 +84,11 @@ foreach ($creators as $c) {
   foreach ($videos as $v) { if ($v['creatorId'] === $c['id']) { $mine[] = $v; } }
   usort($mine, function ($a, $b) { return $b['views'] - $a['views']; });
   $total = 0; foreach ($mine as $v) { $total += $v['views']; }
+  $dates = array(); foreach ($mine as $v) { $dates[] = $v['postedAt']; } sort($dates);
+  $firstD = substr($dates[0], 0, 10); $lastD = substr(end($dates), 0, 10);
+  $months = max(1, (strtotime($lastD) - strtotime($firstD)) / 2592000);
+  $pace = round(count($mine) / $months, 1);
+  $active = (time() - strtotime($lastD)) < 2592000 ? '活動中' : '更新停止中';
   $pageTitle = $c['name'] . '（' . $c['handle'] . '）の動画一覧｜uravid';
   $desc = $c['name'] . 'の動画' . count($mine) . '本をuravidで紹介中。総再生数' . number_format($total) . '回。';
   $cells = '';
@@ -108,6 +114,7 @@ foreach ($creators as $c) {
     . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
     . '<h1>' . e($c['name']) . '（' . e($c['handle']) . '）</h1>'
     . '<p class="meta">フォロワー ' . number_format($c['followers']) . '人 / 動画 ' . count($mine) . '本 / 総再生数 ' . number_format($total) . '回</p>'
+    . '<p class="meta">初投稿 ' . $firstD . ' / 最終投稿 ' . $lastD . ' / 投稿ペース 月約' . $pace . '本 / ' . $active . '</p>'
     . '<div>' . $tagLinks . '</div>'
     . '<a class="btn" href="https://uravid.com/#/creator/' . e($c['id']) . '">uravidで見る</a>'
     . '<div class="grid">' . $cells . '</div>'
@@ -116,12 +123,67 @@ foreach ($creators as $c) {
   $keep_c[$c['id'] . '.html'] = true;
   $urls[] = 'https://uravid.com/c/' . $c['id'] . '.html';
 }
+$tagExclude = array('学生', '女子校生', '処女', '新体操', 'ダンス部', '売り子');
+$tagMap = array();
+foreach ($videos as $v) { foreach (($v['tags'] ?? array()) as $t) { if (!in_array($t, $tagExclude, true)) { $tagMap[$t][] = $v; } } }
+$keep_t = array();
+foreach ($tagMap as $t => $list) {
+  usort($list, function ($a, $b) { return $b['views'] - $a['views']; });
+  $ttotal = 0; foreach ($list as $v) { $ttotal += $v['views']; }
+  $pageTitle = $t . 'の動画一覧｜uravid';
+  $desc = $t . 'の動画' . count($list) . '本をuravidで紹介中。総再生数' . number_format($ttotal) . '回。';
+  $cells = '';
+  foreach (array_slice($list, 0, 60) as $v) {
+    $cells .= '<div class="cell"><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy">' . e($v['title']) . '</a></div>';
+  }
+  $enc = urlencode($t);
+  $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+    . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    . '<title>' . e($pageTitle) . '</title>'
+    . '<meta name="description" content="' . e($desc) . '">'
+    . '<link rel="canonical" href="https://uravid.com/t/' . $enc . '.html">'
+    . '<meta property="og:type" content="website">'
+    . '<meta property="og:title" content="' . e($pageTitle) . '">'
+    . '<meta property="og:description" content="' . e($desc) . '">'
+    . '<meta property="og:url" content="https://uravid.com/t/' . $enc . '.html">'
+    . '<meta name="twitter:card" content="summary">'
+    . '<meta name="referrer" content="no-referrer">'
+    . '<style>' . $css . '</style></head><body><div class="wrap">'
+    . '<a class="brand" href="https://uravid.com/">uravid</a>'
+    . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+    . '<h1>' . e($t) . 'の動画</h1>'
+    . '<p class="meta">動画 ' . count($list) . '本 / 総再生数 ' . number_format($ttotal) . '回</p>'
+    . '<a class="btn" href="https://uravid.com/#/tag/' . $enc . '">uravidで見る</a>'
+    . '<div class="grid">' . $cells . '</div>'
+    . '</div></body></html>';
+  file_put_contents($base . '/t/' . $t . '.html', $html);
+  $keep_t[$t . '.html'] = true;
+  $urls[] = 'https://uravid.com/t/' . $enc . '.html';
+}
+$tagLinksIdx = '';
+$sortedTags = array_keys($tagMap);
+usort($sortedTags, function ($a, $b) use ($tagMap) { return count($tagMap[$b]) - count($tagMap[$a]); });
+foreach ($sortedTags as $t) { $tagLinksIdx .= '<a class="tag" href="/t/' . urlencode($t) . '.html">' . e($t) . '（' . count($tagMap[$t]) . '）</a>'; }
+$idxHtml = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+  . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+  . '<title>タグ一覧｜uravid</title>'
+  . '<meta name="description" content="uravidのタグ一覧。気になるタグから動画を探せます。">'
+  . '<link rel="canonical" href="https://uravid.com/tags.html">'
+  . '<meta name="referrer" content="no-referrer">'
+  . '<style>' . $css . '</style></head><body><div class="wrap">'
+  . '<a class="brand" href="https://uravid.com/">uravid</a>'
+  . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+  . '<h1>タグ一覧</h1><div>' . $tagLinksIdx . '</div>'
+  . '</div></body></html>';
+file_put_contents($base . '/tags.html', $idxHtml);
+$urls[] = 'https://uravid.com/tags.html';
 foreach (glob($base . '/v/*.html') as $f) { if (!isset($keep_v[basename($f)])) unlink($f); }
 foreach (glob($base . '/c/*.html') as $f) { if (!isset($keep_c[basename($f)])) unlink($f); }
+foreach (glob($base . '/t/*.html') as $f) { if (!isset($keep_t[basename($f)])) unlink($f); }
 $sm = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 foreach ($urls as $u) { $sm .= '<url><loc>' . e($u) . '</loc></url>' . "\n"; }
 $sm .= '</urlset>';
 file_put_contents($base . '/sitemap.xml', $sm);
 file_put_contents($base . '/robots.txt', "User-agent: *\nAllow: /\nSitemap: https://uravid.com/sitemap.xml\n");
 header('Content-Type: application/json');
-echo json_encode(array('videos' => count($keep_v), 'creators' => count($keep_c), 'sitemap_urls' => count($urls)));
+echo json_encode(array('videos' => count($keep_v), 'creators' => count($keep_c), 'tags' => count($keep_t), 'sitemap_urls' => count($urls)));
