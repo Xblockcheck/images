@@ -885,46 +885,93 @@ $('#search-form').addEventListener('submit', e => {
   if (q) location.hash = '#/search/' + encodeURIComponent(q);
 });
 
-/* 検索サジェスト（入力中にクリエイターとタグの候補を出す） */
+/* 検索サジェスト（入力中にクリエイター→タグ→タイトルの順で候補を出す。ひらがな・漢字の読みにも対応） */
 const suggestBox = $('#search-suggest');
 const searchInput = $('#search-input');
 function hideSuggest() { if (suggestBox) suggestBox.hidden = true; }
 function fmtCount(n) { return n >= 10000 ? (Math.round(n / 1000) / 10) + '万' : String(n); }
 function kanaNorm(s) { return String(s).toLowerCase().replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60)); }
+const TAG_READINGS = {
+  'ハメ撮り': 'はめどり', '美女': 'びじょ', 'ソロ': 'そろ', '脚': 'あし', 'M男': 'えむおとこ',
+  '中出し': 'なかだし', '手コキ': 'てこき', '潮吹き': 'しおふき', '爆乳': 'ばくにゅう', 'パイズリ': 'ぱいずり',
+  'お姉さん': 'おねえさん', 'コスプレ': 'こすぷれ', '学生': 'がくせい', '巨乳': 'きょにゅう', '複数プレイ': 'ふくすうぷれい',
+  'フェラ': 'ふぇら', '人妻': 'ひとづま', 'スナップ': 'すなっぷ', 'ドS': 'どえす', '声かけ': 'こえかけ',
+  '清楚': 'せいそ', 'ギャル': 'ぎゃる', '大学生': 'だいがくせい', 'NTR': 'ねとられ', '騎乗位': 'きじょうい',
+  'オナニー': 'おなにー', 'ナンパ': 'なんぱ', '処女': 'しょじょ', '女子大生': 'じょしだいせい', 'ドM': 'どえむ',
+  'コンカフェ': 'こんかふぇ', '美少女': 'びしょうじょ', '生ハメ': 'なまはめ', '制服': 'せいふく', 'サキュバス': 'さきゅばす',
+  '太もも': 'ふともも', 'ローション': 'ろーしょん', '汗': 'あせ', '首輪': 'くびわ', '寝取り': 'ねとり',
+  '素人': 'しろうと', 'オイル': 'おいる', '調教': 'ちょうきょう', 'インスタグラマー': 'いんすたぐらまー', '貧乳': 'ひんにゅう',
+  'メイド': 'めいど', 'モデル': 'もでる', '目隠し': 'めかくし', '軟体': 'なんたい', 'メスガキ': 'めすがき',
+  'ニート': 'にーと', '耳舐め': 'みみなめ', '新体操': 'しんたいそう', '温泉': 'おんせん', 'ご褒美': 'ごほうび',
+  '車内': 'しゃない', 'ダンス部': 'だんすぶ', '言葉責め': 'ことばぜめ'
+};
+const KANJI_MAP = {
+  '裏': 'うら', '垢': 'あか', '精': 'せい', '搾': 'さく', '巨': 'きょ', '乳': 'にゅう', '人': 'ひと', '妻': 'づま',
+  '女': 'じょ', '子': 'こ', '男': 'だん', '生': 'なま', '中': 'なか', '出': 'だ', '撮': 'どり', '寝': 'ね',
+  '取': 'と', '温': 'おん', '泉': 'せん', '学': 'がく', '大': 'だい', '美': 'び', '猫': 'ねこ', '姫': 'ひめ',
+  '宮': 'みや', '伝': 'でん', '説': 'せつ', '顔': 'かお', '本': 'ほん', '屋': 'や', '長': 'ちょう', '新': 'しん',
+  '日': 'にち', '白': 'しろ', '豚': 'ぶた', '黒': 'くろ', '赤': 'あか', '青': 'あお', '金': 'きん', '銀': 'ぎん',
+  '星': 'ほし', '野': 'の', '川': 'かわ', '山': 'やま', '田': 'た', '森': 'もり', '林': 'はやし', '海': 'うみ',
+  '空': 'そら', '花': 'はな', '月': 'つき', '雪': 'ゆき', '雨': 'あめ', '風': 'かぜ', '音': 'おと', '声': 'こえ',
+  '手': 'て', '足': 'あし', '目': 'め', '口': 'くち', '耳': 'みみ', '首': 'くび', '腰': 'こし', '指': 'ゆび',
+  '髪': 'かみ', '体': 'からだ', '心': 'こころ', '夢': 'ゆめ', '恋': 'こい', '愛': 'あい', '王': 'おう', '様': 'さま',
+  '先': 'せん', '校': 'こう', '園': 'えん', '部': 'ぶ', '員': 'いん', '店': 'てん', '島': 'しま', '橋': 'はし',
+  '町': 'まち', '村': 'むら', '市': 'し', '県': 'けん', '都': 'と', '道': 'どう', '区': 'く', '社': 'しゃ',
+  '会': 'かい', '仕': 'し', '事': 'こと', '者': 'しゃ', '若': 'わか', '高': 'こう', '低': 'てい', '小': 'しょう',
+  '上': 'じょう', '下': 'か', '前': 'まえ', '後': 'あと', '今': 'いま', '年': 'ねん', '時': 'とき', '分': 'ふん',
+  '秒': 'びょう', '回': 'かい', '番': 'ばん', '枚': 'まい', '円': 'えん', '万': 'まん', '玉': 'たま', '姫': 'ひめ',
+  '湯': 'ゆ', '浴': 'よく', '室': 'しつ', '部': 'ぶ', '活': 'かつ', '動': 'どう', '画': 'が', '像': 'ぞう',
+  '公': 'こう', '開': 'かい', '非': 'ひ', '限': 'げん', '定': 'てい', '特': 'とく', '別': 'べつ', '無': 'む',
+  '料': 'りょう', '有': 'ゆう', '料': 'りょう', '完': 'かん', '全': 'ぜん', '作': 'さく', '品': 'ひん', '放': 'ほう',
+  '題': 'だい', '見': 'み', '聞': 'き', '話': 'はなし', '言': 'こと', '葉': 'ば', '力': 'りょく', '気': 'き',
+  '元': 'もと', '天': 'てん', '地': 'ち', '水': 'すい', '火': 'か', '木': 'もく', '土': 'ど', '曜': 'よう'
+};
+function toReading(s) {
+  return kanaNorm(s).split('').map(ch => KANJI_MAP[ch] || ch).join('');
+}
 function renderSuggest() {
   if (!suggestBox || !searchInput || !state.loaded) return;
   const q = kanaNorm(searchInput.value.trim());
   if (!q) { hideSuggest(); return; }
   const creators = state.creators
-    .filter(c => kanaNorm(c.name).includes(q) || kanaNorm(c.handle || '').includes(q))
+    .filter(c => kanaNorm(c.name).includes(q) || kanaNorm(c.handle || '').includes(q) || toReading(c.name).includes(q))
     .sort((a, b) => {
-      const ap = kanaNorm(a.name).startsWith(q) ? 0 : 1;
-      const bp = kanaNorm(b.name).startsWith(q) ? 0 : 1;
+      const ap = kanaNorm(a.name).startsWith(q) || toReading(a.name).startsWith(q) ? 0 : 1;
+      const bp = kanaNorm(b.name).startsWith(q) || toReading(b.name).startsWith(q) ? 0 : 1;
       return ap - bp || (b.followers || 0) - (a.followers || 0);
-    })
-    .slice(0, 4);
+    });
   const tagCounts = new Map();
   state.videos.forEach(v => (v.tags || []).forEach(t => { if (t !== 'myfans') tagCounts.set(t, (tagCounts.get(t) || 0) + 1); }));
   const tags = [...tagCounts.entries()]
-    .filter(([t]) => kanaNorm(t).includes(q))
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3);
-  if (!creators.length && !tags.length) { hideSuggest(); return; }
-  let html = '';
+    .filter(([t]) => kanaNorm(t).includes(q) || (TAG_READINGS[t] || '').includes(q))
+    .sort((a, b) => b[1] - a[1]);
+  const titles = state.videos
+    .filter(v => kanaNorm(v.title).includes(q) || toReading(v.title).includes(q))
+    .sort((a, b) => (b.views || 0) - (a.views || 0));
+  let rows = [];
   creators.forEach(c => {
     const n = state.videos.filter(v => v.creatorId === c.id).length;
-    html += '<a class="suggest-row pressable" href="#/creator/' + esc(c.id) + '">' +
+    rows.push('<a class="suggest-row pressable" href="#/creator/' + esc(c.id) + '">' +
       '<img class="suggest-avatar" src="' + esc(c.avatar) + '" alt="" loading="lazy" decoding="async">' +
       '<span class="suggest-name">' + esc(c.name) + '</span>' +
-      '<span class="suggest-meta">動画' + n + '本</span></a>';
+      '<span class="suggest-meta">動画' + n + '本</span></a>');
   });
   tags.forEach(([t, n]) => {
-    html += '<a class="suggest-row pressable" href="#/tag/' + encodeURIComponent(t) + '">' +
+    rows.push('<a class="suggest-row pressable" href="#/tag/' + encodeURIComponent(t) + '">' +
       '<span class="suggest-tagmark">#</span>' +
       '<span class="suggest-name">' + esc(t) + '</span>' +
-      '<span class="suggest-meta">' + fmtCount(n) + '本</span></a>';
+      '<span class="suggest-meta">' + fmtCount(n) + '本</span></a>');
   });
-  suggestBox.innerHTML = html;
+  titles.forEach(v => {
+    const c = creatorById(v.creatorId);
+    rows.push('<a class="suggest-row pressable" href="#/video/' + esc(v.id) + '">' +
+      '<img class="suggest-thumb" src="' + esc(v.thumb) + '" alt="" loading="lazy" decoding="async">' +
+      '<span class="suggest-name">' + esc(v.title) + '</span>' +
+      '<span class="suggest-meta">' + esc(c ? c.name : '') + '</span></a>');
+  });
+  rows = rows.slice(0, 4);
+  if (!rows.length) { hideSuggest(); return; }
+  suggestBox.innerHTML = rows.join('');
   suggestBox.hidden = false;
 }
 let suggestTimer = null;
