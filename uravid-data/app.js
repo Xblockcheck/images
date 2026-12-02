@@ -890,22 +890,23 @@ const suggestBox = $('#search-suggest');
 const searchInput = $('#search-input');
 function hideSuggest() { if (suggestBox) suggestBox.hidden = true; }
 function fmtCount(n) { return n >= 10000 ? (Math.round(n / 1000) / 10) + '万' : String(n); }
+function kanaNorm(s) { return String(s).toLowerCase().replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60)); }
 function renderSuggest() {
   if (!suggestBox || !searchInput || !state.loaded) return;
-  const q = searchInput.value.trim().toLowerCase();
+  const q = kanaNorm(searchInput.value.trim());
   if (!q) { hideSuggest(); return; }
   const creators = state.creators
-    .filter(c => c.name.toLowerCase().includes(q) || (c.handle || '').toLowerCase().includes(q))
+    .filter(c => kanaNorm(c.name).includes(q) || kanaNorm(c.handle || '').includes(q))
     .sort((a, b) => {
-      const ap = a.name.toLowerCase().startsWith(q) ? 0 : 1;
-      const bp = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+      const ap = kanaNorm(a.name).startsWith(q) ? 0 : 1;
+      const bp = kanaNorm(b.name).startsWith(q) ? 0 : 1;
       return ap - bp || (b.followers || 0) - (a.followers || 0);
     })
     .slice(0, 4);
   const tagCounts = new Map();
   state.videos.forEach(v => (v.tags || []).forEach(t => { if (t !== 'myfans') tagCounts.set(t, (tagCounts.get(t) || 0) + 1); }));
   const tags = [...tagCounts.entries()]
-    .filter(([t]) => t.toLowerCase().includes(q))
+    .filter(([t]) => kanaNorm(t).includes(q))
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3);
   if (!creators.length && !tags.length) { hideSuggest(); return; }
