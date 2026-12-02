@@ -885,6 +885,58 @@ $('#search-form').addEventListener('submit', e => {
   if (q) location.hash = '#/search/' + encodeURIComponent(q);
 });
 
+/* 検索サジェスト（入力中にクリエイターとタグの候補を出す） */
+const suggestBox = $('#search-suggest');
+const searchInput = $('#search-input');
+function hideSuggest() { if (suggestBox) suggestBox.hidden = true; }
+function fmtCount(n) { return n >= 10000 ? (Math.round(n / 1000) / 10) + '万' : String(n); }
+function renderSuggest() {
+  if (!suggestBox || !searchInput || !state.loaded) return;
+  const q = searchInput.value.trim().toLowerCase();
+  if (!q) { hideSuggest(); return; }
+  const creators = state.creators
+    .filter(c => c.name.toLowerCase().includes(q) || (c.handle || '').toLowerCase().includes(q))
+    .sort((a, b) => {
+      const ap = a.name.toLowerCase().startsWith(q) ? 0 : 1;
+      const bp = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+      return ap - bp || (b.followers || 0) - (a.followers || 0);
+    })
+    .slice(0, 4);
+  const tagCounts = new Map();
+  state.videos.forEach(v => (v.tags || []).forEach(t => { if (t !== 'myfans') tagCounts.set(t, (tagCounts.get(t) || 0) + 1); }));
+  const tags = [...tagCounts.entries()]
+    .filter(([t]) => t.toLowerCase().includes(q))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+  if (!creators.length && !tags.length) { hideSuggest(); return; }
+  let html = '';
+  creators.forEach(c => {
+    const n = state.videos.filter(v => v.creatorId === c.id).length;
+    html += '<a class="suggest-row pressable" href="#/creator/' + esc(c.id) + '">' +
+      '<img class="suggest-avatar" src="' + esc(c.avatar) + '" alt="" loading="lazy" decoding="async">' +
+      '<span class="suggest-name">' + esc(c.name) + '</span>' +
+      '<span class="suggest-meta">動画' + n + '本</span></a>';
+  });
+  tags.forEach(([t, n]) => {
+    html += '<a class="suggest-row pressable" href="#/tag/' + encodeURIComponent(t) + '">' +
+      '<span class="suggest-tagmark">#</span>' +
+      '<span class="suggest-name">' + esc(t) + '</span>' +
+      '<span class="suggest-meta">' + fmtCount(n) + '本</span></a>';
+  });
+  suggestBox.innerHTML = html;
+  suggestBox.hidden = false;
+}
+let suggestTimer = null;
+if (searchInput) {
+  searchInput.addEventListener('input', () => { clearTimeout(suggestTimer); suggestTimer = setTimeout(renderSuggest, 100); });
+  searchInput.addEventListener('focus', renderSuggest);
+  searchInput.addEventListener('blur', () => setTimeout(hideSuggest, 200));
+  searchInput.addEventListener('keydown', e => { if (e.key === 'Escape') hideSuggest(); });
+}
+if (suggestBox) suggestBox.addEventListener('click', () => { hideSuggest(); if (searchInput) searchInput.blur(); });
+window.addEventListener('hashchange', hideSuggest);
+$('#search-form').addEventListener('submit', hideSuggest);
+
 /* ---------- 一覧プレビュー（MissAV式: サムネイルをタップでその場で飛ばし再生・複数同時可） ---------- */
 const previews = new Map(); // videoId -> { wrap, vid, timer }
 const MAX_PREVIEWS = 4; // 同時プレビューの上限（重くならないための制限）
