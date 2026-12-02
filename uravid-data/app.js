@@ -562,7 +562,7 @@ function renderCreators() {
           '<span class="creator-name">' + esc(c.name) + '</span>' + momentumLabel(creatorMomentum(c.id)) + '<br>' +
           '<span class="creator-handle">' + esc(c.handle) + '</span><br>' + tags +
         '</span>' +
-        '<span class="creator-count">動画 ' + s.count + '本' + fol + latest + '</span>' +
+        '<span class="creator-count">' + (c.linkUrl && !s.count ? 'myfansで公開中' : '動画 ' + s.count + '本') + fol + latest + '</span>' +
       '</a>'
     );
   }).join('');
@@ -584,6 +584,7 @@ function renderCreator(id) {
     const mom = creatorMomentum(id);
     const topVid = [...all].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
     let watchUrl = topVid && topVid.watchUrl ? topVid.watchUrl : '';
+    if (c.linkUrl) watchUrl = c.linkUrl;
     if (!watchUrl) {
       watchUrl = c.id === 'vachivoko'
         ? 'https://bsky.app/profile/vachivoko.bsky.social'
@@ -614,7 +615,7 @@ function renderCreator(id) {
         '<div class="creator-handle">' + esc(c.handle) + '</div>' + tags + '</div>' +
       '</div>' +
       '<p class="creator-bio">' + esc(c.bio) + '</p>' +
-      '<p class="page-sub">動画 <strong>' + all.length + '</strong> 本 ・ 総再生数 <strong>' + fmtViews(totalViews) + '</strong> 回' +
+      '<p class="page-sub">' + (all.length ? '動画 <strong>' + all.length + '</strong> 本 ・ 総再生数 <strong>' + fmtViews(totalViews) + '</strong> 回' : '動画はmyfansで公開中') +
       (c.followers ? ' ・ フォロワー <strong>' + fmtFollowers(c.followers) + '</strong>' : '') +
       (mom.last7 ? ' ・ 直近7日で <strong>' + mom.last7 + '</strong> 本投稿' : '') + '</p>' +
       '<a class="btn btn-primary creator-watch pressable" href="' + esc(watchUrl) + '" target="_blank" rel="noopener">' + (isSales ? 'myfansで続きを見る' : 'フル動画を見る') + '</a>' +
@@ -622,8 +623,7 @@ function renderCreator(id) {
       '<button type="button" class="btn btn-ghost creator-share pressable" data-share="' + esc(c.name + 'の動画まとめ | uravid') + '" data-url="https://uravid.com/c/' + esc(c.id) + '.html">Xでシェア</button>' +
       '<button type="button" class="btn btn-ghost creator-favc pressable" data-favc="' + esc(c.id) + '">' + (isFavCreator(c.id) ? 'お気に入りクリエイター登録済み（タップで解除）' : 'お気に入りクリエイターに登録') + '</button>' +
       top5Html +
-      sortBarHtml(mode, true) +
-      gridHtml(vids, mode === 'popular', 'plain') +
+      (c.linkUrl && !all.length ? '' : sortBarHtml(mode, true) + gridHtml(vids, mode === 'popular', 'plain')) +
       similarHtml
     );
   };
