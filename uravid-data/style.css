@@ -199,6 +199,40 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .search-input:focus { border-color: var(--accent); }
 .search-input::placeholder { color: var(--muted); }
 
+/* ---------- 検索サジェスト ---------- */
+.search-suggest {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0.9rem;
+  right: 0.9rem;
+  z-index: 60;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  padding: 0.3rem;
+}
+.suggest-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.55rem;
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+.suggest-row:active { background: var(--surface-2); }
+.suggest-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; background: var(--surface-2); }
+.suggest-tagmark {
+  width: 34px; height: 34px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--surface-2); color: var(--accent);
+  font-weight: 700; font-size: 1rem;
+}
+.suggest-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.95rem; }
+.suggest-meta { color: var(--muted); font-size: 0.8rem; flex: none; }
+
 /* ---------- メインビュー ---------- */
 .view {
   max-width: 1100px;
