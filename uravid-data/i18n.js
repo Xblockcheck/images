@@ -289,6 +289,9 @@
       function (m) { return '视频 ' + m[1] + ' 部 ・ 总播放 ' + m[2] + '万次'; },
       function (m) { return '影片 ' + m[1] + ' 部 ・ 總播放 ' + m[2] + '萬次'; },
       function (m) { return '영상 ' + m[1] + '개 · 총 재생 ' + m[2] + '만 회'; } ] },
+    { re: /^(\d+)(分前|時間前|日前|週間前|か月前|年前)$/, f: [
+      function (m) { return relStr(m[1], m[2], 0); }, function (m) { return relStr(m[1], m[2], 1); },
+      function (m) { return relStr(m[1], m[2], 2); }, function (m) { return relStr(m[1], m[2], 3); } ] },
     { re: /^動画 ([\d,]+)本$/, f: [
       function (m) { return 'Videos ' + m[1]; }, function (m) { return '视频 ' + m[1] + ' 部'; },
       function (m) { return '影片 ' + m[1] + ' 部'; }, function (m) { return '영상 ' + m[1] + '개'; } ] },
