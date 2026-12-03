@@ -1,0 +1,79 @@
+<?php
+// uravid analytics daily summary (key required)
+$KEY = require '/home/uravidco/uravid_config.php';
+if (!isset($_GET['k']) || !hash_equals($KEY, (string)$_GET['k'])) { http_response_code(403); exit('forbidden'); }
+header('Content-Type: application/json; charset=utf-8');
+$day = isset($_GET['d']) ? preg_replace('/[^0-9\-]/', '', (string)$_GET['d']) : gmdate('Y-m-d', time() + 9 * 3600);
+$file = dirname(__DIR__) . '/uravid_logs/hits-' . $day . '.log';
+$out = array('day' => $day, 'pv' => 0, 'visitors' => 0, 'plays' => 0, 'clicks' => 0,
+             'favs' => 0, 'wants' => 0, 'lpv' => 0, 'top_lpv' => array(), 'lpv_medium' => array(), 'lpv_source' => array(), 'top_videos' => array(), 'top_faved' => array(), 'top_wanted' => array(), 'top_clicked' => array(),
+             'top_searches' => array(), 'zero_searches' => array(),
+             'prog' => array('25' => 0, '50' => 0, '75' => 0, '90' => 0),
+             'referrers' => array(), 'routes' => array());
+if (is_file($file)) {
+    $users = array(); $plays = array(); $lpvBy = array(); $lpvMed = array(); $lpvSrc = array(); $refs = array(); $routes = array(); $faved = array(); $wanted = array(); $clicksBy = array(); $searches = array(); $zeroS = array();
+    $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $ln) {
+        $e = json_decode($ln, true);
+        if (!$e || !isset($e['t'])) continue;
+        if ($e['t'] === 'pv') {
+            $out['pv']++;
+            if (!empty($e['u'])) $users[$e['u']] = 1;
+            if (!empty($e['r'])) $refs[$e['r']] = (isset($refs[$e['r']]) ? $refs[$e['r']] : 0) + 1;
+            if (!empty($e['p'])) $routes[$e['p']] = (isset($routes[$e['p']]) ? $routes[$e['p']] : 0) + 1;
+        } elseif ($e['t'] === 'play') {
+            $out['plays']++;
+            if (!empty($e['v'])) $plays[$e['v']] = (isset($plays[$e['v']]) ? $plays[$e['v']] : 0) + 1;
+        } elseif ($e['t'] === 'click') {
+            $out['clicks']++;
+            if (!empty($e['v'])) $clicksBy[$e['v']] = (isset($clicksBy[$e['v']]) ? $clicksBy[$e['v']] : 0) + 1;
+        } elseif ($e['t'] === 'search') {
+            if (!empty($e['s'])) {
+                $searches[$e['s']] = (isset($searches[$e['s']]) ? $searches[$e['s']] : 0) + 1;
+                if (isset($e['n']) && (int)$e['n'] === 0) $zeroS[$e['s']] = (isset($zeroS[$e['s']]) ? $zeroS[$e['s']] : 0) + 1;
+            }
+        } elseif ($e['t'] === 'lpv') {
+            $out['lpv']++;
+            if (!empty($e['v'])) $lpvBy[$e['v']] = (isset($lpvBy[$e['v']]) ? $lpvBy[$e['v']] : 0) + 1;
+            if (!empty($e['um'])) $lpvMed[$e['um']] = (isset($lpvMed[$e['um']]) ? $lpvMed[$e['um']] : 0) + 1;
+            if (!empty($e['us'])) $lpvSrc[$e['us']] = (isset($lpvSrc[$e['us']]) ? $lpvSrc[$e['us']] : 0) + 1;
+        } elseif ($e['t'] === 'fav') {
+            $out['favs']++;
+            if (!empty($e['v'])) $faved[$e['v']] = (isset($faved[$e['v']]) ? $faved[$e['v']] : 0) + 1;
+        } elseif ($e['t'] === 'want') {
+            $out['wants']++;
+            if (!empty($e['v'])) $wanted[$e['v']] = (isset($wanted[$e['v']]) ? $wanted[$e['v']] : 0) + 1;
+        } elseif ($e['t'] === 'prog') {
+            $qk = isset($e['q']) ? (string)(int)$e['q'] : '';
+            if (isset($out['prog'][$qk])) $out['prog'][$qk]++;
+        }
+    }
+    $out['visitors'] = count($users);
+    arsort($plays);
+    $tv = array();
+    foreach ($plays as $id => $cnt) { $tv[] = array('id' => $id, 'count' => $cnt); if (count($tv) >= 10) break; }
+    $out['top_videos'] = $tv;
+    arsort($faved);
+    $tf = array();
+    foreach ($faved as $id => $cnt) { $tf[] = array('id' => $id, 'count' => $cnt); if (count($tf) >= 10) break; }
+    $out['top_faved'] = $tf;
+    arsort($wanted);
+    $tw = array();
+    foreach ($wanted as $id => $cnt) { $tw[] = array('id' => $id, 'count' => $cnt); if (count($tw) >= 10) break; }
+    $out['top_wanted'] = $tw;
+    arsort($clicksBy);
+    $tc = array();
+    foreach ($clicksBy as $id => $cnt) { $tc[] = array('id' => $id, 'count' => $cnt); if (count($tc) >= 10) break; }
+    $out['top_clicked'] = $tc;
+    arsort($lpvBy);
+    $tl = array();
+    foreach ($lpvBy as $id => $cnt) { $tl[] = array('id' => $id, 'count' => $cnt); if (count($tl) >= 10) break; }
+    $out['top_lpv'] = $tl;
+    arsort($lpvMed); $out['lpv_medium'] = array_slice($lpvMed, 0, 10, true);
+    arsort($lpvSrc); $out['lpv_source'] = array_slice($lpvSrc, 0, 10, true);
+    arsort($searches); $out['top_searches'] = array_slice($searches, 0, 10, true);
+    arsort($zeroS);    $out['zero_searches'] = array_slice($zeroS, 0, 10, true);
+    arsort($refs);   $out['referrers']  = array_slice($refs, 0, 10, true);
+    arsort($routes); $out['routes']     = array_slice($routes, 0, 10, true);
+}
+echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
