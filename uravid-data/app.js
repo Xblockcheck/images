@@ -1102,7 +1102,7 @@ function fillDetail(v) {
     let fellBack = false;
     vid.onerror = () => {
       if (!fellBack && v.previewUrl && vid.src.indexOf(v.previewUrl) === -1) { fellBack = true; vid.src = v.previewUrl; return; }
-      const n = $('#detail-play-note'); if (n) n.hidden = false;
+      const n = $('#detail-play-note'); if (n) { n.textContent = '動画を読み込めませんでした。同じクリエイターの他の動画も下にあります'; n.hidden = false; }
     };
     vid.addEventListener('ended', () => { const w = $('#detail-watch'); if (w) w.classList.add('cta-pulse'); });
     vid.addEventListener('play', () => { const w = $('#detail-watch'); if (w) w.classList.remove('cta-pulse'); });
