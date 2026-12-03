@@ -162,6 +162,67 @@
     ' 本投稿': [' videos posted', ' 部投稿', ' 部投稿', '개 게시'],
     'に投稿': [' posted', ' 投稿', ' 投稿', '에 게시']
   };
+  // Tag names (content taxonomy, translated for display only; search/data stay Japanese)
+  var TAGS = {
+    'お姉さん': ['Older sister type', '姐姐', '姊姊', '누나'],
+    'ご褒美': ['Reward', '奖励', '獎勵', '보상'],
+    'インスタグラマー': ['Instagrammer', 'Instagram网红', 'Instagram網紅', '인스타그래머'],
+    'オイル': ['Oil', '精油', '精油', '오일'],
+    'オナニー': ['Masturbation', '自慰', '自慰', '자위'],
+    'ギャル': ['Gal', '辣妹', '辣妹', '갸루'],
+    'コスプレ': ['Cosplay', '角色扮演', '角色扮演', '코스프레'],
+    'コンカフェ': ['Concept café', '女仆咖啡馆', '女僕咖啡館', '콘카페'],
+    'サキュバス': ['Succubus', '魅魔', '魅魔', '서큐버스'],
+    'スナップ': ['Snapshot', '街拍', '街拍', '스냅'],
+    'ソロ': ['Solo', '单人', '單人', '솔로'],
+    'ダンス部': ['Dance club', '舞蹈部', '舞蹈部', '댄스부'],
+    'ドM': ['Masochist', '抖M', '抖M', '도M'],
+    'ドS': ['Sadist', '抖S', '抖S', '도S'],
+    'ナンパ': ['Pick-up', '搭讪', '搭訕', '헌팅'],
+    'ニート': ['NEET', '尼特族', '尼特族', '니트'],
+    'ハメ撮り': ['Gonzo POV', '第一视角拍摄', '第一視角拍攝', '하메도리'],
+    'パイズリ': ['Titjob', '乳交', '乳交', '파이즈리'],
+    'フェラ': ['Blowjob', '口交', '口交', '펠라'],
+    'メイド': ['Maid', '女仆', '女僕', '메이드'],
+    'メスガキ': ['Bratty girl', '雌小鬼', '雌小鬼', '메스가키'],
+    'モデル': ['Model', '模特', '模特', '모델'],
+    'ローション': ['Lotion', '润滑液', '潤滑液', '로션'],
+    '中出し': ['Creampie', '内射', '內射', '질내사정'],
+    '人妻': ['Married woman', '人妻', '人妻', '유부녀'],
+    '処女': ['Virgin', '处女', '處女', '처녀'],
+    '制服': ['Uniform', '制服', '制服', '제복'],
+    '声かけ': ['Approaching', '搭话', '搭話', '말 걸기'],
+    '大学生': ['College student', '大学生', '大學生', '대학생'],
+    '太もも': ['Thighs', '大腿', '大腿', '허벅지'],
+    '女子大生': ['Female college student', '女大学生', '女大學生', '여대생'],
+    '学生': ['Student', '学生', '學生', '학생'],
+    '寝取り': ['Cuckold', '寝取', '寢取', '네토리'],
+    '巨乳': ['Big breasts', '巨乳', '巨乳', '거유'],
+    '手コキ': ['Handjob', '手交', '手交', '핸드잡'],
+    '新体操': ['Rhythmic gymnastics', '艺术体操', '藝術體操', '리듬체조'],
+    '汗': ['Sweat', '汗水', '汗水', '땀'],
+    '清楚': ['Neat & pure', '清纯', '清純', '청순'],
+    '温泉': ['Hot spring', '温泉', '溫泉', '온천'],
+    '潮吹き': ['Squirting', '潮吹', '潮吹', '시오후키'],
+    '爆乳': ['Huge breasts', '爆乳', '爆乳', '폭유'],
+    '生ハメ': ['Raw sex', '无套', '無套', '생하메'],
+    '目隠し': ['Blindfold', '蒙眼', '蒙眼', '눈가리개'],
+    '素人': ['Amateur', '素人', '素人', '아마추어'],
+    '美女': ['Beauty', '美女', '美女', '미녀'],
+    '美少女': ['Beautiful girl', '美少女', '美少女', '미소녀'],
+    '耳舐め': ['Ear licking', '舔耳', '舔耳', '귀 핥기'],
+    '脚': ['Legs', '美腿', '美腿', '다리'],
+    '複数プレイ': ['Group play', '多人', '多人', '다수 플레이'],
+    '調教': ['Training', '调教', '調教', '조교'],
+    '貧乳': ['Small breasts', '贫乳', '貧乳', '빈유'],
+    '車内': ['In the car', '车内', '車內', '차 안'],
+    '軟体': ['Flexible body', '柔韧身体', '柔韌身體', '유연한 몸'],
+    '首輪': ['Collar', '项圈', '項圈', '목줄'],
+    '騎乗位': ['Cowgirl', '骑乘位', '騎乘位', '기승위'],
+    'M男': ['Submissive man', 'M男', 'M男', 'M남']
+  };
+  for (var tk in TAGS) { if (!Object.prototype.hasOwnProperty.call(D, tk)) D[tk] = TAGS[tk]; }
+  var TITLE_D = {};
   var PATTERNS = [
     { re: /^([\d.]+)万回再生$/, f: [
       function (m) { var v = parseFloat(m[1]) * 10000; return v >= 1e6 ? (Math.round(v / 1e5) / 10) + 'M views' : v >= 1e3 ? (Math.round(v / 100) / 10) + 'k views' : v + ' views'; },
@@ -221,8 +282,11 @@
     var idx = ORDER.indexOf(lang);
     var t = text.replace(/^\s+|\s+$/g, '');
     if (!t) return null;
+    var lead = /^\s*/.exec(text)[0], tail = /\s*$/.exec(text)[0];
+    if (Object.prototype.hasOwnProperty.call(TITLE_D, t)) {
+      return lead + TITLE_D[t][idx] + tail;
+    }
     if (Object.prototype.hasOwnProperty.call(D, t)) {
-      var lead = /^\s*/.exec(text)[0], tail = /\s*$/.exec(text)[0];
       return lead + D[t][idx] + tail;
     }
     for (var i = 0; i < PATTERNS.length; i++) {
@@ -309,6 +373,12 @@
   function init() {
     buildSwitcher();
     applyAll();
+    try {
+      fetch('data/title-i18n.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) {
+        TITLE_D = j || {};
+        applyAll();
+      }).catch(function () {});
+    } catch (e) {}
     var obs = new MutationObserver(schedule);
     obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label'] });
   }
