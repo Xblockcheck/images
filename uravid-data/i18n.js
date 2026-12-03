@@ -164,7 +164,8 @@
   };
   // Tag names (content taxonomy, translated for display only; search/data stay Japanese)
   var TAGS = {
-    'お姉さん': ['Older sister type', '姐姐', '姊姊', '누나'],
+    'M男': ['Submissive man', 'M男', 'M男', 'M 성향 남성'],
+    'お姉さん': ['Older-sister type', '姐姐', '姊姊', '누나'],
     'ご褒美': ['Reward', '奖励', '獎勵', '보상'],
     'インスタグラマー': ['Instagrammer', 'Instagram网红', 'Instagram網紅', '인스타그래머'],
     'オイル': ['Oil', '精油', '精油', '오일'],
@@ -173,12 +174,12 @@
     'コスプレ': ['Cosplay', '角色扮演', '角色扮演', '코스프레'],
     'コンカフェ': ['Concept café', '女仆咖啡馆', '女僕咖啡館', '콘카페'],
     'サキュバス': ['Succubus', '魅魔', '魅魔', '서큐버스'],
-    'スナップ': ['Snapshot', '街拍', '街拍', '스냅'],
+    'スナップ': ['Street photography', '街拍', '街拍', '스냅'],
     'ソロ': ['Solo', '单人', '單人', '솔로'],
     'ダンス部': ['Dance club', '舞蹈部', '舞蹈部', '댄스부'],
-    'ドM': ['Masochist', '抖M', '抖M', '도M'],
-    'ドS': ['Sadist', '抖S', '抖S', '도S'],
-    'ナンパ': ['Pick-up', '搭讪', '搭訕', '헌팅'],
+    'ドM': ['Masochist', '抖M', '抖M', '마조히스트'],
+    'ドS': ['Sadist', '抖S', '抖S', '사디스트'],
+    'ナンパ': ['Street pickup', '搭讪', '搭訕', '헌팅'],
     'ニート': ['NEET', '尼特族', '尼特族', '니트'],
     'ハメ撮り': ['Gonzo POV', '第一视角拍摄', '第一視角拍攝', '하메도리'],
     'パイズリ': ['Titjob', '乳交', '乳交', '파이즈리'],
@@ -201,11 +202,11 @@
     '手コキ': ['Handjob', '手交', '手交', '핸드잡'],
     '新体操': ['Rhythmic gymnastics', '艺术体操', '藝術體操', '리듬체조'],
     '汗': ['Sweat', '汗水', '汗水', '땀'],
-    '清楚': ['Neat & pure', '清纯', '清純', '청순'],
+    '清楚': ['Pure-looking', '清纯', '清純', '청순'],
     '温泉': ['Hot spring', '温泉', '溫泉', '온천'],
     '潮吹き': ['Squirting', '潮吹', '潮吹', '시오후키'],
     '爆乳': ['Huge breasts', '爆乳', '爆乳', '폭유'],
-    '生ハメ': ['Raw sex', '无套', '無套', '생하메'],
+    '生ハメ': ['Raw sex', '无套', '無套', '무콘돔 섹스'],
     '目隠し': ['Blindfold', '蒙眼', '蒙眼', '눈가리개'],
     '素人': ['Amateur', '素人', '素人', '아마추어'],
     '美女': ['Beauty', '美女', '美女', '미녀'],
@@ -218,8 +219,7 @@
     '車内': ['In the car', '车内', '車內', '차 안'],
     '軟体': ['Flexible body', '柔韧身体', '柔韌身體', '유연한 몸'],
     '首輪': ['Collar', '项圈', '項圈', '목줄'],
-    '騎乗位': ['Cowgirl', '骑乘位', '騎乘位', '기승위'],
-    'M男': ['Submissive man', 'M男', 'M男', 'M남']
+    '騎乗位': ['Cowgirl', '骑乘位', '騎乘位', '기승위']
   };
   for (var tk in TAGS) { if (!Object.prototype.hasOwnProperty.call(D, tk)) D[tk] = TAGS[tk]; }
   var TITLE_D = {};
