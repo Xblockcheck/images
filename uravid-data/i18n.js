@@ -259,7 +259,34 @@
       function (m) { return m[1] + '的其他影片'; }, function (m) { return m[1] + '의 다른 영상'; } ] },
     { re: /^(.+)の人気動画Top5$/, f: [
       function (m) { return m[1] + '\'s Top 5 popular videos'; }, function (m) { return m[1] + '的热门视频Top5'; },
-      function (m) { return m[1] + '的熱門影片Top5'; }, function (m) { return m[1] + '의 인기 영상 Top5'; } ] }
+      function (m) { return m[1] + '的熱門影片Top5'; }, function (m) { return m[1] + '의 인기 영상 Top5'; } ] },
+    { re: /^([\d.]+)万回再生 ・ (\d+)(分前|時間前|日前|か月前|年前)$/, f: [
+      function (m) { return fmtManEn(m[1]) + ' views · ' + relStr(m[2], m[3], 0); },
+      function (m) { return m[1] + '万次播放 ・ ' + relStr(m[2], m[3], 1); },
+      function (m) { return m[1] + '萬次播放 ・ ' + relStr(m[2], m[3], 2); },
+      function (m) { return '조회수 ' + m[1] + '만 회 · ' + relStr(m[2], m[3], 3); } ] },
+    { re: /^([\d.]+)万人$/, f: [
+      function (m) { return fmtManEn(m[1]); }, function (m) { return m[1] + '万人'; },
+      function (m) { return m[1] + '萬人'; }, function (m) { return m[1] + '만명'; } ] },
+    { re: /^フォロワー ([\d.]+)万人$/, f: [
+      function (m) { return 'Followers ' + fmtManEn(m[1]); }, function (m) { return '关注者 ' + m[1] + '万人'; },
+      function (m) { return '關注者 ' + m[1] + '萬人'; }, function (m) { return '팔로워 ' + m[1] + '만명'; } ] },
+    { re: /^([\d,]+)人が今見ています$/, f: [
+      function (m) { return m[1] + ' watching now'; }, function (m) { return m[1] + '人正在观看'; },
+      function (m) { return m[1] + '人正在觀看'; }, function (m) { return m[1] + '명이 지금 보고 있습니다'; } ] },
+    { re: /^(.+) (\d+)(分前|時間前|日前|か月前|年前)に投稿$/, f: [
+      function (m) { return m[1] + ' · posted ' + relStr(m[2], m[3], 0); },
+      function (m) { return m[1] + ' · ' + relStr(m[2], m[3], 1) + '投稿'; },
+      function (m) { return m[1] + ' · ' + relStr(m[2], m[3], 2) + '投稿'; },
+      function (m) { return m[1] + ' · ' + relStr(m[2], m[3], 3) + ' 게시'; } ] },
+    { re: /^動画 ([\d,]+) 本 ・ 総再生数 ([\d.]+)万 回$/, f: [
+      function (m) { return 'Videos ' + m[1] + ' · Total views ' + fmtManEn(m[2]); },
+      function (m) { return '视频 ' + m[1] + ' 部 ・ 总播放 ' + m[2] + '万次'; },
+      function (m) { return '影片 ' + m[1] + ' 部 ・ 總播放 ' + m[2] + '萬次'; },
+      function (m) { return '영상 ' + m[1] + '개 · 총 재생 ' + m[2] + '만 회'; } ] },
+    { re: /^(.+)の動画まとめ \| uravid$/, f: [
+      function (m) { return m[1] + ' videos | uravid'; }, function (m) { return m[1] + '的视频合集 | uravid'; },
+      function (m) { return m[1] + '的影片合集 | uravid'; }, function (m) { return m[1] + '의 영상 모음 | uravid'; } ] }
   ];
 
   function detect() {
@@ -277,17 +304,28 @@
   var lang = detect();
   var originals = new WeakMap();
 
-  function tr(text) {
-    if (lang === 'ja') return null;
-    var idx = ORDER.indexOf(lang);
-    var t = text.replace(/^\s+|\s+$/g, '');
-    if (!t) return null;
-    var lead = /^\s*/.exec(text)[0], tail = /\s*$/.exec(text)[0];
-    if (Object.prototype.hasOwnProperty.call(TITLE_D, t)) {
-      return lead + TITLE_D[t][idx] + tail;
-    }
-    if (Object.prototype.hasOwnProperty.call(D, t)) {
-      return lead + D[t][idx] + tail;
+  function fmtManEn(x) {
+    var v = parseFloat(x) * 10000;
+    if (v >= 1e6) return (Math.round(v / 1e5) / 10) + 'M';
+    if (v >= 1e3) return (Math.round(v / 100) / 10) + 'k';
+    return '' + v;
+  }
+  function relStr(num, unit, idx) {
+    var table = {
+      '分前': [num + 'm ago', num + '分钟前', num + '分鐘前', num + '분 전'],
+      '時間前': [num + 'h ago', num + '小时前', num + '小時前', num + '시간 전'],
+      '日前': [num + 'd ago', num + '天前', num + '天前', num + '일 전'],
+      'か月前': [num + 'mo ago', num + '个月前', num + '個月前', num + '개월 전'],
+      '年前': [num + 'y ago', num + '年前', num + '年前', num + '년 전']
+    };
+    return table[unit] ? table[unit][idx] : null;
+  }
+  function lookup(t, idx) {
+    if (Object.prototype.hasOwnProperty.call(TITLE_D, t)) return TITLE_D[t][idx];
+    if (Object.prototype.hasOwnProperty.call(D, t)) return D[t][idx];
+    if (t.charAt(0) === '#') {
+      var inner = lookup(t.slice(1), idx);
+      if (inner !== null) return '#' + inner;
     }
     for (var i = 0; i < PATTERNS.length; i++) {
       var m = PATTERNS[i].re.exec(t);
@@ -295,12 +333,25 @@
     }
     return null;
   }
+  function tr(text) {
+    if (lang === 'ja' || text === null || text === undefined) return null;
+    var idx = ORDER.indexOf(lang);
+    var t = String(text).replace(/^\s+|\s+$/g, '');
+    if (!t) return null;
+    var lead = /^\s*/.exec(text)[0], tail = /\s*$/.exec(text)[0];
+    var out = lookup(t, idx);
+    return out === null ? null : lead + out + tail;
+  }
+  var produced = new WeakMap();
   function applyNode(node) {
     var v = node.nodeValue;
     if (!v) return;
-    if (!originals.has(node)) originals.set(node, v);
-    var out = lang === 'ja' ? originals.get(node) : tr(v);
-    if (out !== null && out !== undefined && out !== v) node.nodeValue = out;
+    if (produced.get(node) !== v) originals.set(node, v);
+    var src = originals.get(node);
+    var out = lang === 'ja' ? src : tr(src);
+    if (out === null || out === undefined) out = src;
+    if (out !== v) node.nodeValue = out;
+    produced.set(node, out);
   }
   var attrOriginals = new WeakMap();
   function applyAttr(el, attr) {
@@ -308,9 +359,19 @@
     if (!v) return;
     var store = attrOriginals.get(el);
     if (!store) { store = {}; attrOriginals.set(el, store); }
-    if (!(attr in store)) store[attr] = v;
-    var out = lang === 'ja' ? store[attr] : tr(v);
-    if (out && out !== v) el.setAttribute(attr, out);
+    var rec = store[attr];
+    if (!rec || rec.out !== v) { rec = { src: v, out: v }; store[attr] = rec; }
+    var out = lang === 'ja' ? rec.src : tr(rec.src);
+    if (out === null || out === undefined) out = rec.src;
+    if (out !== v) el.setAttribute(attr, out);
+    rec.out = out;
+  }
+  var titleSrc = null, titleOut = null;
+  function applyTitle() {
+    var t = document.title;
+    if (titleOut !== t) { titleSrc = t; titleOut = t; }
+    var out = lang === 'ja' ? titleSrc : tr(titleSrc);
+    if (out && out !== t) { document.title = out; titleOut = out; }
   }
   function applyAll() {
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
@@ -327,8 +388,7 @@
     for (var i = 0; i < nodes.length; i++) applyNode(nodes[i]);
     var els = document.querySelectorAll('[placeholder], [aria-label]');
     for (var j = 0; j < els.length; j++) { applyAttr(els[j], 'placeholder'); applyAttr(els[j], 'aria-label'); }
-    var tt = tr(document.title);
-    if (lang !== 'ja' && tt) document.title = tt;
+    applyTitle();
     document.documentElement.setAttribute('lang', lang === 'ja' ? 'ja' : lang);
     var sels = document.querySelectorAll('.lang-select');
     for (var k = 0; k < sels.length; k++) sels[k].value = lang;
