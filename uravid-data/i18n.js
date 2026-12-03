@@ -260,7 +260,7 @@
     { re: /^(.+)の人気動画Top5$/, f: [
       function (m) { return m[1] + '\'s Top 5 popular videos'; }, function (m) { return m[1] + '的热门视频Top5'; },
       function (m) { return m[1] + '的熱門影片Top5'; }, function (m) { return m[1] + '의 인기 영상 Top5'; } ] },
-    { re: /^([\d.]+)万回再生 ・ (\d+)(分前|時間前|日前|か月前|年前)$/, f: [
+    { re: /^([\d.]+)万回再生 ・ (\d+)(分前|時間前|日前|週間前|か月前|年前)$/, f: [
       function (m) { return fmtManEn(m[1]) + ' views · ' + relStr(m[2], m[3], 0); },
       function (m) { return m[1] + '万次播放 ・ ' + relStr(m[2], m[3], 1); },
       function (m) { return m[1] + '萬次播放 ・ ' + relStr(m[2], m[3], 2); },
@@ -274,7 +274,7 @@
     { re: /^([\d,]+)人が今見ています$/, f: [
       function (m) { return m[1] + ' watching now'; }, function (m) { return m[1] + '人正在观看'; },
       function (m) { return m[1] + '人正在觀看'; }, function (m) { return m[1] + '명이 지금 보고 있습니다'; } ] },
-    { re: /^(.+) (\d+)(分前|時間前|日前|か月前|年前)に投稿$/, f: [
+    { re: /^(.+) (\d+)(分前|時間前|日前|週間前|か月前|年前)に投稿$/, f: [
       function (m) { return m[1] + ' · posted ' + relStr(m[2], m[3], 0); },
       function (m) { return m[1] + ' · ' + relStr(m[2], m[3], 1) + '投稿'; },
       function (m) { return m[1] + ' · ' + relStr(m[2], m[3], 2) + '投稿'; },
@@ -289,6 +289,25 @@
       function (m) { return '视频 ' + m[1] + ' 部 ・ 总播放 ' + m[2] + '万次'; },
       function (m) { return '影片 ' + m[1] + ' 部 ・ 總播放 ' + m[2] + '萬次'; },
       function (m) { return '영상 ' + m[1] + '개 · 총 재생 ' + m[2] + '만 회'; } ] },
+    { re: /^動画 ([\d,]+)本$/, f: [
+      function (m) { return 'Videos ' + m[1]; }, function (m) { return '视频 ' + m[1] + ' 部'; },
+      function (m) { return '影片 ' + m[1] + ' 部'; }, function (m) { return '영상 ' + m[1] + '개'; } ] },
+    { re: /^総再生 ([\d.]+)万回$/, f: [
+      function (m) { return 'Total views ' + fmtManEn(m[1]); }, function (m) { return '总播放 ' + m[1] + '万次'; },
+      function (m) { return '總播放 ' + m[1] + '萬次'; }, function (m) { return '총 재생 ' + m[1] + '만 회'; } ] },
+    { re: /^総再生 ([\d,]+)回$/, f: [
+      function (m) { return 'Total views ' + m[1]; }, function (m) { return '总播放 ' + m[1] + '次'; },
+      function (m) { return '總播放 ' + m[1] + '次'; }, function (m) { return '총 재생 ' + m[1] + '회'; } ] },
+    { re: /^(\d+)(分前|時間前|日前|週間前|か月前|年前)に投稿$/, f: [
+      function (m) { return 'posted ' + relStr(m[1], m[2], 0); },
+      function (m) { return relStr(m[1], m[2], 1) + '投稿'; },
+      function (m) { return relStr(m[1], m[2], 2) + '投稿'; },
+      function (m) { return relStr(m[1], m[2], 3) + ' 게시'; } ] },
+    { re: /^最新投稿 (\d+)(分前|時間前|日前|週間前|か月前|年前)$/, f: [
+      function (m) { return 'Latest post ' + relStr(m[1], m[2], 0); },
+      function (m) { return '最新帖子 ' + relStr(m[1], m[2], 1); },
+      function (m) { return '最新帖子 ' + relStr(m[1], m[2], 2); },
+      function (m) { return '최근 게시 ' + relStr(m[1], m[2], 3); } ] },
     { re: /^([\d.]+)万$/, f: [
       function (m) { return fmtManEn(m[1]); }, function (m) { return m[1] + '万'; },
       function (m) { return m[1] + '萬'; }, function (m) { return m[1] + '만'; } ] },
@@ -323,6 +342,7 @@
       '分前': [num + 'm ago', num + '分钟前', num + '分鐘前', num + '분 전'],
       '時間前': [num + 'h ago', num + '小时前', num + '小時前', num + '시간 전'],
       '日前': [num + 'd ago', num + '天前', num + '天前', num + '일 전'],
+      '週間前': [num + 'w ago', num + '周前', num + '週前', num + '주 전'],
       'か月前': [num + 'mo ago', num + '个月前', num + '個月前', num + '개월 전'],
       '年前': [num + 'y ago', num + '年前', num + '年前', num + '년 전']
     };
