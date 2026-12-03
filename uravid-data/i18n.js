@@ -284,6 +284,14 @@
       function (m) { return '视频 ' + m[1] + ' 部 ・ 总播放 ' + m[2] + '万次'; },
       function (m) { return '影片 ' + m[1] + ' 部 ・ 總播放 ' + m[2] + '萬次'; },
       function (m) { return '영상 ' + m[1] + '개 · 총 재생 ' + m[2] + '만 회'; } ] },
+    { re: /^動画 ([\d,]+)本 総再生 ([\d.]+)万回$/, f: [
+      function (m) { return 'Videos ' + m[1] + ' · Total views ' + fmtManEn(m[2]); },
+      function (m) { return '视频 ' + m[1] + ' 部 ・ 总播放 ' + m[2] + '万次'; },
+      function (m) { return '影片 ' + m[1] + ' 部 ・ 總播放 ' + m[2] + '萬次'; },
+      function (m) { return '영상 ' + m[1] + '개 · 총 재생 ' + m[2] + '만 회'; } ] },
+    { re: /^([\d.]+)万$/, f: [
+      function (m) { return fmtManEn(m[1]); }, function (m) { return m[1] + '万'; },
+      function (m) { return m[1] + '萬'; }, function (m) { return m[1] + '만'; } ] },
     { re: /^(.+)の動画まとめ \| uravid$/, f: [
       function (m) { return m[1] + ' videos | uravid'; }, function (m) { return m[1] + '的视频合集 | uravid'; },
       function (m) { return m[1] + '的影片合集 | uravid'; }, function (m) { return m[1] + '의 영상 모음 | uravid'; } ] }
