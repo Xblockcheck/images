@@ -697,6 +697,9 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   text-align: center;
 }
 .site-footer p { margin: 0.3rem 0; }
+.site-footer .footer-group { margin: 1.15rem 0; }
+.site-footer .footer-label { color: var(--text); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.08em; margin-bottom: 0.2rem; }
+.site-footer .footer-note { margin-top: 1.5rem; line-height: 1.75; }
 
 /* ---------- 下部タブバー ---------- */
 .tabbar {
