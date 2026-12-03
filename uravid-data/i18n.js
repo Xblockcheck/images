@@ -25,6 +25,7 @@
     'クリエイター': ['Creators', '创作者', '創作者', '크리에이터'],
     'クリエイター ': ['Creators ', '创作者 ', '創作者 ', '크리에이터 '],
     'タイトル・クリエイター・タグで検索': ['Search by title, creator or tag', '按标题、创作者或标签搜索', '按標題、創作者或標籤搜尋', '제목·크리에이터·태그로 검색'],
+    'メインナビゲーション': ['Main navigation', '主导航', '主導覽', '메인 내비게이션'],
     '下に引っ張るとランダム': ['Pull down for a random pick', '下拉随机推荐', '下拉隨機推薦', '아래로 당기면 랜덤'],
     'ランキング': ['Rankings', '排行榜', '排行榜', '랭킹'],
     '週間': ['Weekly', '每周', '每週', '주간'],
@@ -237,12 +238,14 @@
     var out = lang === 'ja' ? originals.get(node) : tr(v);
     if (out !== null && out !== undefined && out !== v) node.nodeValue = out;
   }
+  var attrOriginals = new WeakMap();
   function applyAttr(el, attr) {
     var v = el.getAttribute(attr);
     if (!v) return;
-    var key = 'uv_orig_' + attr;
-    if (!el.dataset[key]) el.dataset[key] = v;
-    var out = lang === 'ja' ? el.dataset[key] : tr(v);
+    var store = attrOriginals.get(el);
+    if (!store) { store = {}; attrOriginals.set(el, store); }
+    if (!(attr in store)) store[attr] = v;
+    var out = lang === 'ja' ? store[attr] : tr(v);
     if (out && out !== v) el.setAttribute(attr, out);
   }
   function applyAll() {
@@ -307,7 +310,7 @@
     buildSwitcher();
     applyAll();
     var obs = new MutationObserver(schedule);
-    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
