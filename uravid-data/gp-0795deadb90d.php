@@ -1,0 +1,712 @@
+<?php
+// uravid SEO static page generator (key-gated). Reads data/*.json, writes /v/*.html, /c/*.html, sitemap.xml, robots.txt
+if (($_GET['k'] ?? '') !== require '/home/uravidco/uravid_config.php') { http_response_code(403); exit('forbidden'); }
+$base = __DIR__;
+$creators = json_decode(file_get_contents($base . '/data/creators.json'), true);
+$videos = json_decode(file_get_contents($base . '/data/videos.json'), true);
+if (!$creators || !$videos) { http_response_code(500); exit('data error'); }
+$cmap = array();
+foreach ($creators as $c) { $cmap[$c['id']] = $c; }
+if (!is_dir($base . '/v')) mkdir($base . '/v', 0755, true);
+if (!is_dir($base . '/c')) mkdir($base . '/c', 0755, true);
+if (!is_dir($base . '/t')) mkdir($base . '/t', 0755, true);
+function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+function dur($s) { $s = (int)$s; return sprintf('%d:%02d', intdiv($s, 60), $s % 60); }
+function rankList($list, $cmap) {
+  $h = ''; $i = 0;
+  foreach ($list as $v) {
+    $i++;
+    $cn = $cmap[$v['creatorId']]['name'] ?? '';
+    $h .= '<div class="rk"><span class="rk-n">' . $i . '</span><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy"></a><div class="rk-b"><a href="/v/' . e($v['id']) . '.html">' . e($v['title']) . '</a><span class="meta">' . e($cn) . ' / 再生数 ' . number_format($v['views']) . '回 / ' . e(substr($v['postedAt'], 0, 10)) . '</span></div></div>';
+  }
+  return $h;
+}
+function rankPage($title, $desc, $body, $css) {
+  $nav = '<p class="meta"><a href="/ranking/weekly.html">週間ランキング</a> ／ <a href="/ranking/monthly.html">月間ランキング</a> ／ <a href="/ranking/rising.html">急上昇</a> ／ <a href="/ranking/saved.html">保存ランキング</a> ／ <a href="/ranking/new.html">新人クリエイター特集</a></p>';
+  return '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+    . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    . '<title>' . e($title) . '</title>'
+    . '<meta name="description" content="' . e($desc) . '">'
+    . '<meta property="og:image" content="https://uravid.com/img/brand-card.jpg">'
+    . '<meta name="twitter:card" content="summary_large_image">'
+    . '<meta name="twitter:image" content="https://uravid.com/img/brand-card.jpg">'
+    . '<meta name="referrer" content="no-referrer">'
+    . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
+    . '<style>' . $css . '</style></head><body><div class="wrap">'
+    . '<a class="brand" href="https://uravid.com/">uravid</a>'
+    . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+    . $nav . $body
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://0matome.com/" target="_blank" rel="noopener">おまとめ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a> ／ <a href="https://bsky.app/profile/uravid.bsky.social" target="_blank" rel="noopener">公式Bluesky</a></p>'
+    . '</div></body></html>';
+}
+function plainPage($title, $desc, $body, $css) {
+  return '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+    . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    . '<title>' . e($title) . '</title>'
+    . '<meta name="description" content="' . e($desc) . '">'
+    . '<meta property="og:image" content="https://uravid.com/img/brand-card.jpg">'
+    . '<meta name="twitter:card" content="summary_large_image">'
+    . '<meta name="twitter:image" content="https://uravid.com/img/brand-card.jpg">'
+    . '<meta name="referrer" content="no-referrer">'
+    . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
+    . '<style>' . $css . '</style></head><body><div class="wrap">'
+    . '<a class="brand" href="https://uravid.com/">uravid</a>'
+    . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+    . $body
+    . '<h2 style="font-size:16px;margin-top:28px">ガイド・特集</h2><p><a href="/guide/shiroto.html">素人動画の探し方</a> ／ <a href="/guide/hamedori.html">ハメ撮り動画の探し方</a> ／ <a href="/guide/uraaka.html">裏垢女子の探し方</a> ／ <a href="/guide/missav.html">MissAVが見れないとき</a> ／ <a href="/guide/xvideos.html">XVideosで探す方法</a> ／ <a href="/guide/pornhub.html">Pornhubで探す方法</a> ／ <a href="/guide/thisav.html">ThisAVについて</a> ／ <a href="/platform/fanza.html">FANZA同人の探し方</a> ／ <a href="/platform/myfans.html">myfansクリエイター一覧</a> ／ <a href="/list/short.html">短い動画</a> ／ <a href="/list/long.html">長めの動画</a> ／ <a href="/list/classics.html">懐かしの人気動画</a></p>'
+    . '<p class="meta"><a href="/removal.html">削除申請窓口</a> ／ <a href="/privacy.html">プライバシーポリシー</a> ／ <a href="/terms.html">利用規約</a></p>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://0matome.com/" target="_blank" rel="noopener">おまとめ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a> ／ <a href="https://bsky.app/profile/uravid.bsky.social" target="_blank" rel="noopener">公式Bluesky</a></p>'
+    . '</div></body></html>';
+}
+$css = 'body{margin:0;background:#050508;color:#f2f2f5;font-family:sans-serif;line-height:1.7}'
+  . '.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}'
+  . 'a{color:#ff5c7a}.brand{font-weight:700;font-size:20px;color:#fff;text-decoration:none}'
+  . '.thumb{width:100%;border-radius:12px;display:block}'
+  . 'h1{font-size:20px;line-height:1.5;margin:14px 0 8px}'
+  . '.meta{color:#9a9aa5;font-size:13px}'
+  . '.btn{display:block;text-align:center;background:linear-gradient(90deg,#ff2d55,#8a3ffc);color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:12px;margin:16px 0 8px}'
+  . '.btn2{display:block;text-align:center;background:#17171f;color:#fff;text-decoration:none;font-weight:700;padding:13px;border-radius:12px;margin:8px 0;border:1px solid #2a2a35}'
+  . '.tag{display:inline-block;background:#17171f;border:1px solid #2a2a35;border-radius:999px;padding:3px 11px;margin:3px 3px 0 0;font-size:12px;color:#cfcfd8;text-decoration:none}'
+  . '.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}'
+  . '.cell a{color:#f2f2f5;text-decoration:none;font-size:13px}'
+  . '.cell img{width:100%;border-radius:8px;display:block}'
+  . '.note{color:#9a9aa5;font-size:11px;margin-top:6px}'
+  . '.rk{display:flex;gap:10px;align-items:center;margin:12px 0}'
+  . '.rk img{width:118px;border-radius:8px;display:block}'
+  . '.rk-n{font-weight:700;color:#ff5c7a;font-size:18px;min-width:26px;text-align:center}'
+  . '.rk-b a{color:#f2f2f5;text-decoration:none;font-size:14px}'
+  . '.rk-b .meta{display:block;margin-top:2px}'
+  . '.warn{color:#ff8fa3;font-size:12px;border:1px solid #3a1f28;background:#170b0f;border-radius:8px;padding:8px 12px}';
+$keep_v = array(); $keep_c = array(); $urls = array('https://uravid.com/');
+foreach ($videos as $v) {
+  $c = $cmap[$v['creatorId']] ?? array('name' => '', 'id' => $v['creatorId']);
+  $title = $v['title']; $cname = $c['name'];
+  $pageTitle = $title . '｜' . $cname . '｜uravid';
+  $desc = $cname . 'の動画「' . $title . '」。再生数' . number_format($v['views']) . '回。uravidで紹介中。Japanese amateur creator videos, updated daily on uravid.';
+  $cmax = 0; foreach ($videos as $vv) { if ($vv['creatorId'] === $v['creatorId'] && $vv['views'] > $cmax) $cmax = $vv['views']; }
+  $above = 0; foreach ($videos as $vv) { if ($vv['views'] > $v['views']) $above++; }
+  $popParts = array();
+  if ($cmax > 0 && $v['views'] >= $cmax) $popParts[] = $cname . 'で一番再生されている動画です';
+  if ($above < count($videos) * 0.1) $popParts[] = 'uravid全体で上位10%の再生数です';
+  $popLabel = $popParts ? '<p class="meta">' . implode('。', $popParts) . '</p>' : '';
+  $tags = array_slice($v['tags'] ?? array(), 0, 6);
+  $tagLinks = '';
+  foreach ($tags as $t) { $tagLinks .= '<a class="tag" href="https://uravid.com/#/tag/' . e(urlencode($t)) . '">' . e($t) . '</a>'; }
+  $ld = array('@context' => 'https://schema.org', '@type' => 'VideoObject', 'name' => $title,
+    'description' => $desc, 'thumbnailUrl' => array($v['thumb']), 'uploadDate' => $v['postedAt'],
+    'interactionStatistic' => array('@type' => 'InteractionCounter', 'interactionType' => 'https://schema.org/WatchAction', 'userInteractionCount' => (int)$v['views']));
+  $same = array();
+  foreach ($videos as $o) { if ($o['creatorId'] === $v['creatorId'] && $o['id'] !== $v['id']) { $same[] = $o; } }
+  usort($same, function ($a, $b) { return $b['views'] - $a['views']; });
+  $rel = '';
+  foreach (array_slice($same, 0, 6) as $o) {
+    $rel .= '<div class="cell"><a href="/v/' . e($o['id']) . '.html"><img src="' . e($o['thumb']) . '" alt="' . e($o['title']) . '" loading="lazy">' . e($o['title']) . '</a></div>';
+  }
+  $ogimg = file_exists(__DIR__ . '/img/og/' . $v['id'] . '.jpg')
+    ? 'https://uravid.com/img/og/' . $v['id'] . '.jpg'
+    : $v['thumb'];
+  $watch = '';
+  if (!empty($v['watchUrl'])) {
+    $notes = array(
+      'own' => 'この動画の本編（フル）ページへ移動します',
+      'post' => 'このクリエイターの販売ページへ移動します',
+      'profile' => 'このクリエイターのmyfansトップページへ移動します',
+      'direct' => 'このクリエイターのmyfansページへ移動します',
+    );
+    $lt = isset($v['linkType']) ? $v['linkType'] : '';
+    $noteHtml = isset($notes[$lt]) ? '<p class="note">' . $notes[$lt] . '</p>' : '';
+    $watch = '<a class="btn2" href="' . e($v['watchUrl']) . '" rel="sponsored noopener" target="_blank">myfansで続きを見る</a><p class="note">PR: 外部サイト myfans の販売ページへ移動します</p>' . $noteHtml;
+  }
+  $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+    . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    . '<title>' . e($pageTitle) . '</title>'
+    . '<meta name="description" content="' . e($desc) . '">'
+    . '<link rel="canonical" href="https://uravid.com/v/' . e($v['id']) . '.html">'
+    . '<meta property="og:type" content="video.other">'
+    . '<meta property="og:title" content="' . e($pageTitle) . '">'
+    . '<meta property="og:description" content="' . e($desc) . '">'
+    . '<meta property="og:image" content="' . e($ogimg) . '">'
+    . '<meta property="og:url" content="https://uravid.com/v/' . e($v['id']) . '.html">'
+    . '<meta name="twitter:card" content="summary_large_image">'
+    . '<meta name="twitter:image" content="' . e($ogimg) . '">'
+    . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
+    . '<script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>'
+    . '<style>' . $css . '</style></head><body><div class="wrap">'
+    . '<a class="brand" href="https://uravid.com/">uravid</a>'
+    . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+    . '<img class="thumb" src="' . e($v['thumb']) . '" alt="' . e($title) . '">'
+    . '<h1>' . e($title) . '</h1>'
+    . '<p class="meta">クリエイター: <a href="/c/' . e($c['id']) . '.html">' . e($cname) . '</a>（' . e($c['handle'] ?? '') . '）</p>'
+    . '<p class="meta">再生数 ' . number_format($v['views']) . '回 / いいね ' . number_format($v['likes']) . ' / 長さ ' . dur($v['duration']) . ' / 投稿日 ' . e(substr($v['postedAt'], 0, 10)) . '</p>'
+    . $popLabel
+    . '<div>' . $tagLinks . '</div>'
+    . '<a class="btn" href="https://uravid.com/#/video/' . e($v['id']) . '">uravidで動画を見る</a>'
+    . $watch
+    . ($rel ? '<h2 style="font-size:16px;margin-top:28px">' . e($cname) . 'の他の動画</h2><div class="grid">' . $rel . '</div>' : '')
+    . '<p class="note">出典: X（' . e($c['handle'] ?? '') . '）の投稿を紹介しています。動画の権利は各クリエイターに帰属します。</p>'
+    . '<script src="/js/lpv.js" data-v="' . e($v['id']) . '" defer></script>'
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://0matome.com/" target="_blank" rel="noopener">おまとめ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a> ／ <a href="https://bsky.app/profile/uravid.bsky.social" target="_blank" rel="noopener">公式Bluesky</a></p>'
+    . '</div></body></html>';
+  file_put_contents($base . '/v/' . $v['id'] . '.html', $html);
+  $keep_v[$v['id'] . '.html'] = true;
+  $urls[] = 'https://uravid.com/v/' . $v['id'] . '.html';
+}
+foreach ($creators as $c) {
+  $mine = array();
+  foreach ($videos as $v) { if ($v['creatorId'] === $c['id']) { $mine[] = $v; } }
+  usort($mine, function ($a, $b) { return $b['views'] - $a['views']; });
+  $total = 0; foreach ($mine as $v) { $total += $v['views']; }
+  $dates = array(); foreach ($mine as $v) { $dates[] = $v['postedAt']; } sort($dates);
+  if (count($mine)) {
+    $firstD = substr($dates[0], 0, 10); $lastD = substr(end($dates), 0, 10);
+    $months = max(1, (strtotime($lastD) - strtotime($firstD)) / 2592000);
+    $pace = round(count($mine) / $months, 1);
+    $active = (time() - strtotime($lastD)) < 2592000 ? '活動中' : '更新停止中';
+  } else {
+    $firstD = ''; $lastD = ''; $pace = 0; $active = '';
+  }
+  $pageTitle = $c['name'] . '（' . $c['handle'] . '）の動画一覧｜uravid';
+  $desc = count($mine)
+    ? $c['name'] . 'の動画' . count($mine) . '本をuravidで紹介中。総再生数' . number_format($total) . '回。Watch Japanese amateur creators on uravid.'
+    : $c['name'] . 'の動画はmyfansで公開中。uravidではプロフィールを紹介しています。Watch Japanese amateur creators on uravid.';
+  $cells = '';
+  foreach ($mine as $v) {
+    $cells .= '<div class="cell"><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy">' . e($v['title']) . '</a></div>';
+  }
+  $tagLinks = '';
+  foreach (array_slice($c['tags'] ?? array(), 0, 7) as $t) { $tagLinks .= '<span class="tag">' . e($t) . '</span>'; }
+  $myTagsC = $c['tags'] ?? array();
+  $simScored = array();
+  foreach ($creators as $oc) {
+    if ($oc['id'] === $c['id']) continue;
+    $shared = count(array_intersect($myTagsC, $oc['tags'] ?? array()));
+    if ($shared > 0) $simScored[] = array('c' => $oc, 's' => $shared);
+  }
+  usort($simScored, function ($a, $b) { return ($b['s'] - $a['s']) ?: (($b['c']['followers'] ?? 0) - ($a['c']['followers'] ?? 0)); });
+  $simLinks = '';
+  foreach (array_slice($simScored, 0, 6) as $r) { $simLinks .= '<a class="tag" href="/c/' . e($r['c']['id']) . '.html">' . e($r['c']['name']) . '</a>'; }
+  $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+    . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    . '<title>' . e($pageTitle) . '</title>'
+    . '<meta name="description" content="' . e($desc) . '">'
+    . '<link rel="canonical" href="https://uravid.com/c/' . e($c['id']) . '.html">'
+    . ((count($mine) === 0 && $c['id'] !== 'kuzu_v0') ? '<meta name="robots" content="noindex">' : '')
+    . '<meta property="og:type" content="profile">'
+    . '<meta property="og:title" content="' . e($pageTitle) . '">'
+    . '<meta property="og:description" content="' . e($desc) . '">'
+    . '<meta property="og:image" content="' . e($c['avatar']) . '">'
+    . '<meta property="og:url" content="https://uravid.com/c/' . e($c['id']) . '.html">'
+    . '<meta name="twitter:card" content="summary">'
+    . (count($mine) ? '<link rel="alternate" type="application/rss+xml" title="' . e($c['name']) . 'の新着動画" href="https://uravid.com/feed/creator-' . e($c['id']) . '.xml">' : '')
+    . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
+    . '<style>' . $css . '</style></head><body><div class="wrap">'
+    . '<a class="brand" href="https://uravid.com/">uravid</a>'
+    . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+    . '<h1>' . e($c['name']) . '（' . e($c['handle']) . '）</h1>'
+    . '<p class="meta">フォロワー ' . number_format($c['followers']) . '人 / 動画 ' . count($mine) . '本 / 総再生数 ' . number_format($total) . '回</p>'
+    . (count($mine)
+      ? '<p class="meta">初投稿 ' . $firstD . ' / 最終投稿 ' . $lastD . ' / 投稿ペース 月約' . $pace . '本 / ' . $active . '</p>'
+      : '<p class="meta">動画はmyfansで公開中です</p>')
+    . '<div>' . $tagLinks . '</div>'
+    . '<a class="btn" href="https://uravid.com/#/creator/' . e($c['id']) . '">uravidで見る</a>'
+    . (!empty($c['linkUrl']) ? '<a class="btn" href="' . e($c['linkUrl']) . '" target="_blank" rel="noopener sponsored">myfansで続きを見る</a><p class="note">PR：外部サイト myfans の販売ページへ移動します</p>' : '')
+    . '<div class="grid">' . $cells . '</div>'
+    . ($simLinks ? '<h2 style="font-size:16px;margin-top:28px">似ているクリエイター</h2><div>' . $simLinks . '</div>' : '')
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://0matome.com/" target="_blank" rel="noopener">おまとめ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a> ／ <a href="https://bsky.app/profile/uravid.bsky.social" target="_blank" rel="noopener">公式Bluesky</a></p>'
+    . '</div></body></html>';
+  file_put_contents($base . '/c/' . $c['id'] . '.html', $html);
+  $keep_c[$c['id'] . '.html'] = true;
+  if (count($mine) > 0 || $c['id'] === 'kuzu_v0') { $urls[] = 'https://uravid.com/c/' . $c['id'] . '.html'; }
+}
+$tagExclude = array('学生', '女子校生', '処女', '新体操', 'ダンス部', '売り子');
+$tagMap = array();
+foreach ($videos as $v) { foreach (($v['tags'] ?? array()) as $t) { if (!in_array($t, $tagExclude, true)) { $tagMap[$t][] = $v; } } }
+$keep_t = array();
+foreach ($tagMap as $t => $list) {
+  usort($list, function ($a, $b) { return $b['views'] - $a['views']; });
+  $ttotal = 0; foreach ($list as $v) { $ttotal += $v['views']; }
+  $pageTitle = $t . 'の動画一覧｜uravid';
+  $desc = $t . 'の動画' . count($list) . '本をuravidで紹介中。総再生数' . number_format($ttotal) . '回。';
+  $cells = '';
+  foreach (array_slice($list, 0, 60) as $v) {
+    $cells .= '<div class="cell"><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy">' . e($v['title']) . '</a></div>';
+  }
+  $enc = urlencode($t);
+  $perCreator = array();
+  foreach ($list as $v) { $perCreator[$v['creatorId']] = ($perCreator[$v['creatorId']] ?? 0) + 1; }
+  arsort($perCreator);
+  $relCreators = '';
+  $relNames = array();
+  foreach (array_slice($perCreator, 0, 5, true) as $cid => $cnt) {
+    $cc = $cmap[$cid] ?? null;
+    if ($cc) { $relCreators .= '<a class="tag" href="/c/' . e($cid) . '.html">' . e($cc['name']) . '（' . $cnt . '本）</a>'; $relNames[] = $cc['name']; }
+  }
+  $latestD = '';
+  foreach ($list as $v) { if ($v['postedAt'] > $latestD) $latestD = $v['postedAt']; }
+  $intro = 'uravidでは「' . $t . '」の動画を' . count($list) . '本紹介しています。総再生数は' . number_format($ttotal) . '回で、'
+    . ($relNames ? implode('、', array_slice($relNames, 0, 3)) . 'などのクリエイターが投稿しています。' : '')
+    . '最新の投稿は' . substr($latestD, 0, 10) . 'です。各動画はuravidでプレビューを無料で見られて、フル動画はクリエイターの公式販売ページで視聴できます。';
+  $ldItems = array();
+  $pos = 0;
+  foreach (array_slice($list, 0, 20) as $v) {
+    $pos++;
+    $ldItems[] = array('@type' => 'ListItem', 'position' => $pos, 'url' => 'https://uravid.com/v/' . $v['id'] . '.html', 'name' => $v['title']);
+  }
+  $ldTag = array('@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $t . 'の動画一覧', 'numberOfItems' => count($list), 'itemListElement' => $ldItems);
+  $guideMap = array('ハメ撮り' => array('/guide/hamedori.html', 'ハメ撮り動画の探し方'), '素人' => array('/guide/shiroto.html', '素人動画の探し方'));
+  $guideLink = isset($guideMap[$t]) ? '<p class="meta">関連ガイド: <a href="' . $guideMap[$t][0] . '">' . $guideMap[$t][1] . '</a></p>' : '';
+  $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+    . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    . '<title>' . e($pageTitle) . '</title>'
+    . '<meta name="description" content="' . e($desc) . '">'
+    . '<link rel="canonical" href="https://uravid.com/t/' . $enc . '.html">'
+    . '<meta property="og:type" content="website">'
+    . '<meta property="og:title" content="' . e($pageTitle) . '">'
+    . '<meta property="og:description" content="' . e($desc) . '">'
+    . '<meta property="og:url" content="https://uravid.com/t/' . $enc . '.html">'
+    . '<meta property="og:image" content="https://uravid.com/img/brand-card.jpg">'
+    . '<meta name="twitter:card" content="summary_large_image">'
+    . '<meta name="twitter:image" content="https://uravid.com/img/brand-card.jpg">'
+    . '<link rel="alternate" type="application/rss+xml" title="' . e($t) . 'の新着動画" href="https://uravid.com/feed/tag-' . $enc . '.xml">'
+    . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
+    . '<script type="application/ld+json">' . json_encode($ldTag, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>'
+    . '<style>' . $css . '</style></head><body><div class="wrap">'
+    . '<a class="brand" href="https://uravid.com/">uravid</a>'
+    . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+    . '<h1>' . e($t) . 'の動画</h1>'
+    . '<p class="meta">動画 ' . count($list) . '本 / 総再生数 ' . number_format($ttotal) . '回</p>'
+    . '<p>' . e($intro) . '</p>' . $guideLink
+    . '<a class="btn" href="https://uravid.com/#/tag/' . $enc . '">uravidで見る</a>'
+    . '<div class="grid">' . $cells . '</div>'
+    . ($relCreators ? '<h2 style="font-size:16px;margin-top:28px">' . e($t) . 'の人気クリエイター</h2><div>' . $relCreators . '</div>' : '')
+    . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://0matome.com/" target="_blank" rel="noopener">おまとめ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a> ／ <a href="https://bsky.app/profile/uravid.bsky.social" target="_blank" rel="noopener">公式Bluesky</a></p>'
+    . '</div></body></html>';
+  file_put_contents($base . '/t/' . $t . '.html', $html);
+  $keep_t[$t . '.html'] = true;
+  $urls[] = 'https://uravid.com/t/' . $enc . '.html';
+}
+$tagLinksIdx = '';
+$sortedTags = array_keys($tagMap);
+usort($sortedTags, function ($a, $b) use ($tagMap) { return count($tagMap[$b]) - count($tagMap[$a]); });
+foreach ($sortedTags as $t) { $tagLinksIdx .= '<a class="tag" href="/t/' . urlencode($t) . '.html">' . e($t) . '（' . count($tagMap[$t]) . '）</a>'; }
+$idxHtml = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'
+  . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+  . '<title>タグ一覧｜uravid</title>'
+  . '<meta name="description" content="uravidのタグ一覧。気になるタグから動画を探せます。">'
+  . '<meta property="og:title" content="タグ一覧｜uravid">'
+  . '<meta property="og:description" content="uravidのタグ一覧。気になるタグから動画を探せます。">'
+  . '<meta property="og:image" content="https://uravid.com/img/brand-card.jpg">'
+  . '<meta name="twitter:card" content="summary_large_image">'
+  . '<meta name="twitter:image" content="https://uravid.com/img/brand-card.jpg">'
+  . '<link rel="canonical" href="https://uravid.com/tags.html">'
+  . '<meta name="referrer" content="no-referrer">' . '<link rel="alternate" type="application/rss+xml" title="uravid 新着動画" href="https://uravid.com/feed.xml">'
+  . '<style>' . $css . '</style></head><body><div class="wrap">'
+  . '<a class="brand" href="https://uravid.com/">uravid</a>'
+  . '<p class="warn">このページは成人向けコンテンツの紹介です。18歳未満の方はご覧になれません。</p>'
+  . '<h1>タグ一覧</h1><div>' . $tagLinksIdx . '</div>'
+  . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://0matome.com/" target="_blank" rel="noopener">おまとめ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a> ／ <a href="https://bsky.app/profile/uravid.bsky.social" target="_blank" rel="noopener">公式Bluesky</a></p>'
+    . '</div></body></html>';
+file_put_contents($base . '/tags.html', $idxHtml);
+$urls[] = 'https://uravid.com/tags.html';
+$popV = $videos;
+usort($popV, function ($a, $b) { return $b['views'] - $a['views']; });
+$enCells = '';
+foreach (array_slice($popV, 0, 24) as $v) {
+  $enCells .= '<div class="cell"><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy">' . e($v['title']) . '</a></div>';
+}
+$popC = $creators;
+usort($popC, function ($a, $b) { return ($b['followers'] ?? 0) - ($a['followers'] ?? 0); });
+$enCreators = '';
+foreach (array_slice($popC, 0, 12) as $c) {
+  $enCreators .= '<a class="tag" href="/c/' . e($c['id']) . '.html">' . e($c['name']) . '</a>';
+}
+$enHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+  . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+  . '<title>Japanese Girls Amateur Videos - Updated Daily | uravid</title>'
+  . '<meta name="description" content="Discover videos posted by Japanese amateur creators themselves. New Japanese girls videos added every day. Watch previews free on uravid.">'
+  . '<link rel="canonical" href="https://uravid.com/en.html">'
+  . '<meta property="og:type" content="website">'
+  . '<meta property="og:title" content="Japanese Girls Amateur Videos - Updated Daily | uravid">'
+  . '<meta property="og:description" content="New videos from Japanese amateur creators, added daily.">'
+  . '<meta property="og:image" content="https://uravid.com/img/brand-card.jpg">'
+  . '<meta name="twitter:card" content="summary_large_image">'
+  . '<meta name="twitter:image" content="https://uravid.com/img/brand-card.jpg">'
+  . '<meta name="referrer" content="no-referrer">'
+  . '<link rel="alternate" type="application/rss+xml" title="uravid latest videos" href="https://uravid.com/feed.xml">'
+  . '<style>' . $css . '</style></head><body><div class="wrap">'
+  . '<a class="brand" href="https://uravid.com/">uravid</a>'
+  . '<p class="warn">Adults only. This site introduces adult content. You must be 18 or older to enter.</p>'
+  . '<h1>Japanese Girls Amateur Videos, Updated Daily</h1>'
+  . '<p>uravid collects videos that Japanese amateur creators post themselves on X. Watch previews here for free, and see the full videos on each creator\'s official page. New videos are added every morning.</p>'
+  . '<a class="btn" href="https://uravid.com/">Enter uravid</a>'
+  . '<h2 style="font-size:16px;margin-top:28px">Popular creators</h2><div>' . $enCreators . '</div>'
+  . '<h2 style="font-size:16px;margin-top:28px">Most watched</h2><div class="grid">' . $enCells . '</div>'
+  . '<h2 style="font-size:16px;margin-top:28px">Recommended</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://0matome.com/" target="_blank" rel="noopener">おまとめ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a> ／ <a href="https://bsky.app/profile/uravid.bsky.social" target="_blank" rel="noopener">公式Bluesky</a></p>'
+  . '</div></body></html>';
+file_put_contents($base . '/en.html', $enHtml);
+$urls[] = 'https://uravid.com/en.html';
+if (!is_dir($base . '/ranking')) mkdir($base . '/ranking', 0755, true);
+$nowT = time();
+$inRange = function ($v, $days) use ($nowT) { return (strtotime($v['postedAt']) >= $nowT - $days * 86400); };
+$weekList = array_values(array_filter($videos, function ($v) use ($inRange) { return $inRange($v, 7); }));
+usort($weekList, function ($a, $b) { return $b['views'] - $a['views']; });
+$monthList = array_values(array_filter($videos, function ($v) use ($inRange) { return $inRange($v, 30); }));
+usort($monthList, function ($a, $b) { return $b['views'] - $a['views']; });
+$riseList = $monthList;
+usort($riseList, function ($a, $b) use ($nowT) {
+  $sa = $a['views'] / max(1, ($nowT - strtotime($a['postedAt'])) / 86400);
+  $sb = $b['views'] / max(1, ($nowT - strtotime($b['postedAt'])) / 86400);
+  return $sb <=> $sa;
+});
+$periodW = date('Y年n月j日', $nowT - 7 * 86400) . '〜' . date('Y年n月j日', $nowT);
+$periodM = date('Y年n月j日', $nowT - 30 * 86400) . '〜' . date('Y年n月j日', $nowT);
+$wkHtml = rankPage('週間人気動画ランキング｜uravid',
+  '直近7日に投稿された動画の再生数ランキング。' . $periodW . '。',
+  '<h1>週間人気動画ランキング</h1><p class="meta">対象期間: ' . $periodW . ' / 対象 ' . count($weekList) . '本</p>'
+  . '<p>直近7日に投稿された動画の中から、再生数が多い順に並べたランキングです。毎日自動で更新されます。</p>'
+  . rankList(array_slice($weekList, 0, 30), $cmap), $css);
+file_put_contents($base . '/ranking/weekly.html', $wkHtml);
+$urls[] = 'https://uravid.com/ranking/weekly.html';
+$moHtml = rankPage('月間人気動画ランキング｜uravid',
+  '直近30日に投稿された動画の再生数ランキング。' . $periodM . '。',
+  '<h1>月間人気動画ランキング</h1><p class="meta">対象期間: ' . $periodM . ' / 対象 ' . count($monthList) . '本</p>'
+  . '<p>直近30日に投稿された動画の中から、再生数が多い順に並べたランキングです。毎日自動で更新されます。</p>'
+  . rankList(array_slice($monthList, 0, 30), $cmap), $css);
+file_put_contents($base . '/ranking/monthly.html', $moHtml);
+$urls[] = 'https://uravid.com/ranking/monthly.html';
+$riHtml = rankPage('急上昇動画ランキング｜uravid',
+  '投稿からの日数あたり再生数で見る急上昇ランキング。',
+  '<h1>急上昇動画ランキング</h1><p class="meta">対象: 直近30日の投稿 / 並び: 1日あたりの再生数</p>'
+  . '<p>投稿されてからの日数で再生数を割った「1日あたりの伸び」で並べたランキングです。投稿直後に一気に伸びている動画が分かります。</p>'
+  . rankList(array_slice($riseList, 0, 30), $cmap), $css);
+file_put_contents($base . '/ranking/rising.html', $riHtml);
+$urls[] = 'https://uravid.com/ranking/rising.html';
+$savedList = $videos;
+usort($savedList, function ($a, $b) {
+  $sa = ($a['views'] ?? 0) + ($a['likes'] ?? 0) * 40;
+  $sb = ($b['views'] ?? 0) + ($b['likes'] ?? 0) * 40;
+  return $sb <=> $sa;
+});
+$svHtml = rankPage('X動画保存ランキング｜みんなが保存する人気動画TOP30｜uravid',
+  'X（旧Twitter）の裏垢動画で「保存される」人気動画をランキング。再生数といいね数から集計した、保存したくなるエロ動画TOP30です。',
+  '<h1>X動画 保存ランキング</h1><p class="meta">集計: 全' . count($videos) . '本 / 再生数といいね数から算出</p>'
+  . '<p>Xで投稿された裏垢動画の中から、「あとで見返したくて保存される」タイプの人気動画をランキングにしました。再生数といいね数の合計から集計しています。uravidでは動画のダウンロード保存はできませんが、各動画はそのままプレビュー再生できて、気に入った動画はお気に入りに保存して自分のリストで見返せます。フル動画はクリエイターの公式販売ページで視聴できます。</p>'
+  . rankList(array_slice($savedList, 0, 30), $cmap), $css);
+file_put_contents($base . '/ranking/saved.html', $svHtml);
+$urls[] = 'https://uravid.com/ranking/saved.html';
+if (!is_dir($base . '/platform')) mkdir($base . '/platform', 0755, true);
+if (!is_dir($base . '/guide')) mkdir($base . '/guide', 0755, true);
+$mfCreators = array();
+foreach ($creators as $c) {
+  $mine = array();
+  foreach ($videos as $v) { if ($v['creatorId'] === $c['id']) { $mine[] = $v; } }
+  $hasMf = false;
+  foreach ($mine as $v) { if (!empty($v['watchUrl']) && (strpos($v['watchUrl'], 'myfans') !== false || strpos($v['watchUrl'], 'mfco.link') !== false)) { $hasMf = true; break; } }
+  if ($hasMf) {
+    $tot = 0; foreach ($mine as $v) { $tot += $v['views']; }
+    $mfCreators[] = array('c' => $c, 'n' => count($mine), 'total' => $tot);
+  }
+}
+usort($mfCreators, function ($a, $b) { return ($b['c']['followers'] ?? 0) - ($a['c']['followers'] ?? 0); });
+$mfBody = '<h1>myfansで人気の裏垢クリエイター</h1><p class="meta">uravidで紹介中のmyfansクリエイター ' . count($mfCreators) . '人</p>'
+  . '<p>myfansは、Xで活動する素人クリエイターがフル動画を販売しているプラットフォームです。uravidでは、myfansで動画を販売しているクリエイターをフォロワー数の多い順に紹介しています。各クリエイターのページから、Xに投稿されたプレビュー動画を無料で見られます。</p>';
+foreach (array_slice($mfCreators, 0, 30) as $mc) {
+  $cc = $mc['c'];
+  $mfBody .= '<p><a href="/c/' . e($cc['id']) . '.html">' . e($cc['name']) . '</a> <span class="meta">フォロワー ' . number_format($cc['followers']) . '人 / 動画 ' . $mc['n'] . '本 / 総再生数 ' . number_format($mc['total']) . '回</span></p>';
+}
+$mfHtml = plainPage('myfansの人気クリエイター一覧｜裏垢女子・素人クリエイター紹介｜uravid',
+  'myfansでフル動画を販売している人気裏垢クリエイターの一覧。フォロワー数順に紹介。プレビューはuravidで無料で見られます。', $mfBody, $css);
+file_put_contents($base . '/platform/myfans.html', $mfHtml);
+$urls[] = 'https://uravid.com/platform/myfans.html';
+$gdBody = '<h1>MissAVが見れない・開けないときの原因と対処法</h1>'
+  . '<p class="meta">最終更新: ' . date('Y年n月j日', $nowT) . '</p>'
+  . '<p>MissAVが突然見れなくなった場合、よくある原因は次の3つです。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">1. ドメインの変更</h2><p>MissAVはドメイン（URL）が頻繁に変わることで知られています。以前のURLをブックマークしていると、そのままでは開けません。ただし、検索結果に出てくる「新しいドメイン」をうたうサイトには偽サイトや広告だらけのミラーサイトも多く、安易にアクセスするのはおすすめできません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">2. 接続先のブロックや障害</h2><p>プロバイダやネットワーク側の制限、サイト側のサーバー障害でも開けなくなります。時間をおいても直らない場合は、サイト側の問題の可能性が高いです。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">3. 安全に見るための代替方法</h2><p>見たい動画の出演者・クリエイターが公式に販売しているページ（myfansやFANZAなど）なら、画質も安定していて安全です。uravidでは、Xで活動する素人クリエイター本人が投稿した動画を毎日紹介していて、プレビューを無料で見られます。フル動画は各クリエイターの公式販売ページへのリンクから視聴できます。</p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>'
+  . '<p class="note">uravidはMissAVとは関係のない独立したサイトです。このページは一般的な原因と対処法の解説です。</p>';
+$gdHtml = plainPage('MissAVが見れない・開けないときの原因と対処法｜uravid',
+  'MissAVが見れない、開けないときのよくある原因（ドメイン変更・ブロック・障害）と、安全な代替の見方を解説します。', $gdBody, $css);
+file_put_contents($base . '/guide/missav.html', $gdHtml);
+$urls[] = 'https://uravid.com/guide/missav.html';
+$fzBody = '<h1>FANZA同人で素人動画を探す方法</h1>'
+  . '<p>FANZA同人は、DMMが運営する同人・素人作品の販売プラットフォームです。プロのAVとは違い、個人のクリエイターが自分で撮影・編集した作品を販売しているのが特徴で、X（旧Twitter）で活動している裏垢クリエイターが販売先として使うことも多いジャンルです。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">探し方のコツ</h2>'
+  . '<p>1. ジャンル検索で「素人」「投稿」「ハメ撮り」などのキーワードを組み合わせる<br>2. 新着順でチェックすると、個人クリエイターの新作が見つかりやすい<br>3. セール（半額キャンペーンなど）が頻繁にあるので、気になる作品はお気に入りに入れて待つのも手</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">買う前にプレビューで確かめる</h2>'
+  . '<p>FANZA同人の作品ページのサンプルは短めです。uravidでは、Xで活動する素人クリエイター本人が投稿したプレビュー動画を毎日紹介しています。気になるクリエイターの雰囲気を先に確かめてから、公式の販売ページでフル動画を買う、という使い方がおすすめです。</p>'
+  . '<p><a class="btn" href="/platform/myfans.html">myfansの人気クリエイター一覧</a></p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>';
+$fzHtml = plainPage('FANZA同人の探し方｜素人・同人動画のおすすめ検索方法｜uravid',
+  'FANZA同人で素人動画を探す方法を解説。ジャンル検索のコツと、買う前にXのプレビューで確かめる方法を紹介します。', $fzBody, $css);
+file_put_contents($base . '/platform/fanza.html', $fzHtml);
+$urls[] = 'https://uravid.com/platform/fanza.html';
+$xvBody = '<h1>XVideosで日本人の素人動画を探す方法</h1>'
+  . '<p>XVideosは世界最大級の動画投稿サイトですが、日本語でそのまま検索しても海外の動画ばかりが表示されがちです。日本人の素人動画を探すには、探し方にコツがあります。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">日本語キーワードで探す</h2>'
+  . '<p>検索窓に日本語のキーワード（例: 素人、ハメ撮り、個人撮影、カップル）を入れると、日本の投稿者の動画に絞れます。ローマ字（amateur、japanese）との組み合わせも有効です。新着順に切り替えると、最近投稿された動画から探せます。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">X発のクリエイターという選択肢</h2>'
+  . '<p>最近は、X（旧Twitter）の裏アカウントで活動する素人クリエイターが増えています。短いプレビュー動画をXに投稿し、フル動画はmyfansなどの公式ページで販売するスタイルです。uravidでは、そうしたクリエイター本人がXに投稿した動画を毎日まとめて紹介しています。日本人クリエイターだけを効率よく探したい場合は、こちらが近道です。</p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>'
+  . '<p class="note">uravidはXVideosとは関係のない独立したサイトです。</p>';
+$xvHtml = plainPage('XVideosで日本人の素人動画を探す方法｜検索のコツ｜uravid',
+  'XVideosで日本人の素人動画を探す方法を解説。日本語キーワード検索のコツと、X発の裏垢クリエイターという選択肢を紹介します。', $xvBody, $css);
+file_put_contents($base . '/guide/xvideos.html', $xvHtml);
+$urls[] = 'https://uravid.com/guide/xvideos.html';
+$phBody = '<h1>Pornhubで日本人の動画を探す方法</h1>'
+  . '<p>Pornhubで日本人の動画を探すときは、英語検索が基本になります。「japanese」のカテゴリやタグから入るのが確実で、さらに「amateur」「homemade」などのタグを組み合わせると個人投稿の動画に絞れます。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">認証済みモデルを探す</h2>'
+  . '<p>Pornhubには本人が運営する認証済みモデルのチャンネルがあります。チャンネルページから投稿動画を時系列で追えるので、気に入った投稿者を見つけたらチャンネル登録しておくと新作を見逃しません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">日本人クリエイターはX発が増えている</h2>'
+  . '<p>日本の素人クリエイターは、PornhubよりもX（旧Twitter）とmyfansの組み合わせで活動している人が多いのが実情です。uravidでは、Xで活動する素人クリエイター本人が投稿した動画を毎日紹介しています。日本人の個人撮影動画を探している場合は、あわせてチェックしてみてください。</p>'
+  . '<p><a class="btn" href="/platform/myfans.html">myfansの人気クリエイター一覧</a></p>'
+  . '<p class="note">uravidはPornhubとは関係のない独立したサイトです。</p>';
+$phHtml = plainPage('Pornhubで日本人の動画を探す方法｜タグと認証モデルの使い方｜uravid',
+  'Pornhubで日本人の動画を探す方法を解説。japaneseカテゴリとamateurタグの使い方、認証済みモデルの探し方を紹介します。', $phBody, $css);
+file_put_contents($base . '/guide/pornhub.html', $phHtml);
+$urls[] = 'https://uravid.com/guide/pornhub.html';
+$taBody = '<h1>ThisAVが見れない理由と代わりの見方</h1>'
+  . '<p class="meta">最終更新: ' . date('Y年n月j日', $nowT) . '</p>'
+  . '<p>ThisAVは2023年に閉鎖されました。現在、以前のURLにアクセスしてもサイトは表示されません（ドメインは現在、FANZAを運営するDMM側が保有しています）。検索結果に出てくる「ThisAV」を名乗るサイトは無関係のミラーサイト等なので、利用はおすすめできません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">代わりに見る方法</h2>'
+  . '<p>見たい動画の出演者・クリエイターが公式に販売しているページ（myfansやFANZAなど）なら、安全に視聴できます。uravidでは、Xで活動する素人クリエイター本人が投稿した動画を毎日紹介していて、プレビューを無料で見られます。フル動画は各クリエイターの公式販売ページへのリンクから視聴できます。</p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>'
+  . '<p class="note">uravidはThisAVとは関係のない独立したサイトです。</p>';
+$taHtml = plainPage('ThisAVが見れない理由と代わりの見方｜uravid',
+  'ThisAVが見れない理由（2023年に閉鎖）と、安全な代替の見方を解説します。公式販売ページとuravidの紹介動画への案内です。', $taBody, $css);
+file_put_contents($base . '/guide/thisav.html', $taHtml);
+$urls[] = 'https://uravid.com/guide/thisav.html';
+$siBody = '<h1>素人動画の探し方｜ジャンル別おすすめの見方</h1>'
+  . '<p>素人動画を探すときは、見る場所ごとに得意なジャンルが違います。X（旧Twitter）発のクリエイター、投稿サイト、販売サイトの3つを使い分けるのが効率的です。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">X発の素人クリエイター</h2><p>いま増えているのは、Xの裏アカウントで短いプレビューを投稿し、フル動画をmyfansなどで販売するクリエイターです。uravidでは本人が投稿した動画を毎日まとめて紹介しています。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">ジャンルから探す</h2><p>ハメ撮り、ソロ、複数プレイなど、ジャンルごとに人気動画が変わります。タグページからジャンル別に探せます。</p>'
+  . '<p><a class="btn" href="/tags.html">タグ一覧から探す</a></p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>';
+$siHtml = plainPage('素人動画の探し方｜ジャンル別のおすすめの見方｜uravid',
+  '素人動画の探し方を解説。X発クリエイター、投稿サイト、販売サイトの使い分けと、ジャンル別の探し方を紹介します。', $siBody, $css);
+file_put_contents($base . '/guide/shiroto.html', $siHtml);
+$urls[] = 'https://uravid.com/guide/shiroto.html';
+$hmBody = '<h1>ハメ撮り動画の探し方と人気クリエイター</h1>'
+  . '<p>ハメ撮りは素人動画の中でも特に人気のジャンルです。uravidで紹介している動画の多くがハメ撮りで、クリエイター本人がXに投稿したプレビューを無料で見られます。</p>'
+  . '<p><a class="btn" href="/t/ハメ撮り.html">ハメ撮りの動画一覧を見る</a></p>'
+  . '<p><a class="btn" href="/ranking/weekly.html">人気動画ランキングを見る</a></p>'
+  . '<p class="note">フル動画は各クリエイターの公式販売ページ（myfansなど）で視聴できます。</p>';
+$hmHtml = plainPage('ハメ撮り動画の探し方｜人気クリエイター紹介｜uravid',
+  'ハメ撮り動画の探し方を解説。Xで活動する素人クリエイターのハメ撮り動画を、プレビュー無料で紹介しています。', $hmBody, $css);
+file_put_contents($base . '/guide/hamedori.html', $hmHtml);
+$urls[] = 'https://uravid.com/guide/hamedori.html';
+$uaBody = '<h1>裏垢女子の探し方｜Xで活動するクリエイターの見つけ方</h1>'
+  . '<p>X（旧Twitter）の裏アカウントで活動するクリエイターは、プロフィールに販売ページ（myfansなど）へのリンクを置いていることが多く、投稿される短い動画がプレビューになっています。ただし、フォロワー数の多いアカウントを一つずつ探すのは大変です。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">uravidでまとめて探す</h2><p>uravidでは、Xで活動する素人クリエイター本人が投稿した動画を毎日収集して、再生数順のランキングやクリエイター一覧で紹介しています。気になるクリエイターはお気に入り登録しておくと、新着が分かりやすくなります。</p>'
+  . '<p><a class="btn" href="/platform/myfans.html">myfansの人気クリエイター一覧</a></p>'
+  . '<p><a class="btn" href="/ranking/new.html">新人クリエイター特集を見る</a></p>';
+$uaHtml = plainPage('裏垢女子の探し方｜Xで活動するクリエイターの見つけ方｜uravid',
+  '裏垢女子・Xで活動する素人クリエイターの探し方を解説。フォロワー順・再生数順でまとめて探せるuravidの使い方を紹介します。', $uaBody, $css);
+file_put_contents($base . '/guide/uraaka.html', $uaHtml);
+$urls[] = 'https://uravid.com/guide/uraaka.html';
+$newCs = array();
+foreach ($creators as $c) {
+  $mine = array();
+  foreach ($videos as $v) { if ($v['creatorId'] === $c['id']) { $mine[] = $v; } }
+  if (!$mine) continue;
+  $ds = array(); foreach ($mine as $v) { $ds[] = $v['postedAt']; } sort($ds);
+  if (strtotime($ds[0]) >= $nowT - 45 * 86400) {
+    $tot = 0; foreach ($mine as $v) { $tot += $v['views']; }
+    usort($mine, function ($a, $b) { return $b['views'] - $a['views']; });
+    $newCs[] = array('c' => $c, 'mine' => $mine, 'total' => $tot, 'first' => substr($ds[0], 0, 10));
+  }
+}
+usort($newCs, function ($a, $b) { return $b['total'] - $a['total']; });
+$newBody = '<h1>新人クリエイター特集</h1><p class="meta">初投稿が直近45日以内のクリエイター ' . count($newCs) . '人</p>'
+  . '<p>最近uravidで紹介を始めたクリエイターの特集です。総再生数の多い順に並べています。</p>';
+foreach ($newCs as $nc) {
+  $cc = $nc['c'];
+  $newBody .= '<h2 style="font-size:16px;margin-top:26px"><a href="/c/' . e($cc['id']) . '.html">' . e($cc['name']) . '</a></h2>'
+    . '<p class="meta">フォロワー ' . number_format($cc['followers']) . '人 / 動画 ' . count($nc['mine']) . '本 / 総再生数 ' . number_format($nc['total']) . '回 / 初投稿 ' . $nc['first'] . '</p>'
+    . '<div class="grid">';
+  foreach (array_slice($nc['mine'], 0, 4) as $v) {
+    $newBody .= '<div class="cell"><a href="/v/' . e($v['id']) . '.html"><img src="' . e($v['thumb']) . '" alt="' . e($v['title']) . '" loading="lazy">' . e($v['title']) . '</a></div>';
+  }
+  $newBody .= '</div>';
+}
+$nwHtml = rankPage('新人クリエイター特集｜uravid', '初投稿が直近45日以内の新人クリエイター特集。', $newBody, $css);
+file_put_contents($base . '/ranking/new.html', $nwHtml);
+$urls[] = 'https://uravid.com/ranking/new.html';
+$snapDir = $base . '/ranking/snapshots';
+if (!is_dir($snapDir)) mkdir($snapDir, 0755, true);
+$snapFiles = glob($snapDir . '/weekly-*.json') ?: array();
+sort($snapFiles);
+$needSnap = true;
+if ($snapFiles) {
+  if (preg_match('/(\d{4}-\d{2}-\d{2})/', basename(end($snapFiles)), $mm) && ($nowT - strtotime($mm[1])) < 6 * 86400) $needSnap = false;
+}
+if ($needSnap) {
+  $snap = array('date' => date('Y-m-d', $nowT),
+    'weekly_top' => array_map(function ($v) { return array('id' => $v['id'], 'views' => $v['views']); }, array_slice($weekList, 0, 50)),
+    'monthly_top' => array_map(function ($v) { return array('id' => $v['id'], 'views' => $v['views']); }, array_slice($monthList, 0, 50)),
+    'creators' => array_map(function ($c) { return array('id' => $c['id'], 'followers' => $c['followers'] ?? 0); }, array_slice($popC, 0, 20)));
+  file_put_contents($snapDir . '/weekly-' . date('Y-m-d', $nowT) . '.json', json_encode($snap, JSON_UNESCAPED_UNICODE));
+}
+foreach (glob($base . '/v/*.html') as $f) { if (!isset($keep_v[basename($f)])) unlink($f); }
+foreach (glob($base . '/c/*.html') as $f) { if (!isset($keep_c[basename($f)])) unlink($f); }
+foreach (glob($base . '/t/*.html') as $f) { if (!isset($keep_t[basename($f)])) unlink($f); }
+$byDate = $videos;
+usort($byDate, function ($a, $b) { return strcmp($b['postedAt'], $a['postedAt']); });
+$feed = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+  . '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">' . "\n<channel>\n"
+  . '<title>uravid 新着動画</title>' . "\n"
+  . '<link>https://uravid.com/</link>' . "\n"
+  . '<description>【18禁・成人向け】X裏垢クリエイターの新着動画を毎日紹介。フル動画はクリエイターの公式販売ページで。18歳未満の方はご利用いただけません。</description>' . "\n"
+  . '<language>ja</language>' . "\n"
+  . '<atom:link href="https://uravid.com/feed.xml" rel="self" type="application/rss+xml"/>' . "\n";
+foreach (array_slice($byDate, 0, 50) as $v) {
+  $fc = $cmap[$v['creatorId']] ?? array('name' => '');
+  $feed .= '<item><title>' . e($v['title']) . '｜' . e($fc['name']) . '</title>'
+    . '<link>https://uravid.com/v/' . e($v['id']) . '.html</link>'
+    . '<guid isPermaLink="true">https://uravid.com/v/' . e($v['id']) . '.html</guid>'
+    . '<pubDate>' . date('r', strtotime($v['postedAt'])) . '</pubDate>'
+    . '<description>' . e($fc['name'] . 'の動画。再生数' . number_format($v['views']) . '回。') . '</description>'
+    . '<enclosure url="' . e($v['thumb']) . '" type="image/jpeg"/><media:thumbnail url="' . e($v['thumb']) . '"/><media:content url="' . e($v['thumb']) . '" type="image/jpeg" medium="image"/></item>' . "\n";
+}
+$feed .= "</channel>\n</rss>";
+file_put_contents($base . '/feed.xml', $feed);
+$weekTop = array();
+foreach (array_slice($weekList, 0, 3) as $v) {
+  $fc = $cmap[$v['creatorId']] ?? array('name' => '');
+  $weekTop[] = array('id' => $v['id'], 'title' => $v['title'], 'creator' => $fc['name'], 'views' => $v['views'], 'url' => 'https://uravid.com/v/' . $v['id'] . '.html');
+}
+$newWeek = 0;
+foreach ($videos as $v) { if (strtotime($v['postedAt']) >= $nowT - 7 * 86400) $newWeek++; }
+$weekly = array('site' => 'uravid', 'url' => 'https://uravid.com/', 'generated' => date('c', $nowT),
+  'videos_total' => count($videos), 'creators_total' => count($creators),
+  'videos_new_last_7d' => $newWeek, 'weekly_top3' => $weekTop,
+  'rss' => 'https://uravid.com/feed.xml', 'note' => '18+ adults only.');
+file_put_contents($base . '/weekly.json', json_encode($weekly, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+if (!is_dir($base . '/feed')) mkdir($base . '/feed', 0755, true);
+$keep_feed = array();
+$mkFeed = function ($chTitle, $chLink, $chDesc, $items) use ($cmap) {
+  $x = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+    . '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">' . "\n<channel>\n"
+    . '<title>' . e($chTitle) . '</title>' . "\n"
+    . '<link>' . e($chLink) . '</link>' . "\n"
+    . '<description>' . e($chDesc) . '</description>' . "\n"
+    . '<language>ja</language>' . "\n";
+  foreach ($items as $v) {
+    $fc = $cmap[$v['creatorId']] ?? array('name' => '');
+    $x .= '<item><title>' . e($v['title']) . '｜' . e($fc['name']) . '</title>'
+      . '<link>https://uravid.com/v/' . e($v['id']) . '.html</link>'
+      . '<guid isPermaLink="true">https://uravid.com/v/' . e($v['id']) . '.html</guid>'
+      . '<pubDate>' . date('r', strtotime($v['postedAt'])) . '</pubDate>'
+      . '<description>' . e($fc['name'] . 'の動画。再生数' . number_format($v['views']) . '回。') . '</description>'
+      . '<enclosure url="' . e($v['thumb']) . '" type="image/jpeg"/><media:thumbnail url="' . e($v['thumb']) . '"/></item>' . "\n";
+  }
+  return $x . "</channel>\n</rss>";
+};
+$byDateAll = $videos;
+usort($byDateAll, function ($a, $b) { return strcmp($b['postedAt'], $a['postedAt']); });
+foreach ($creators as $c) {
+  $mine = array();
+  foreach ($byDateAll as $v) { if ($v['creatorId'] === $c['id']) { $mine[] = $v; if (count($mine) >= 20) break; } }
+  if (!$mine) continue;
+  $fn = 'creator-' . $c['id'] . '.xml';
+  file_put_contents($base . '/feed/' . $fn, $mkFeed('uravid ' . $c['name'] . ' の新着動画', 'https://uravid.com/c/' . $c['id'] . '.html', '【18禁・成人向け】' . $c['name'] . 'の新着動画フィード', $mine));
+  $keep_feed[$fn] = true;
+}
+foreach ($tagMap as $t => $list) {
+  $tl = $list;
+  usort($tl, function ($a, $b) { return strcmp($b['postedAt'], $a['postedAt']); });
+  $fn = 'tag-' . $t . '.xml';
+  file_put_contents($base . '/feed/' . $fn, $mkFeed('uravid ' . $t . ' の新着動画', 'https://uravid.com/t/' . urlencode($t) . '.html', '【18禁・成人向け】' . $t . 'の新着動画フィード', array_slice($tl, 0, 20)));
+  $keep_feed[$fn] = true;
+}
+foreach (glob($base . '/feed/*.xml') as $f) { if (!isset($keep_feed[basename($f)])) unlink($f); }
+if (!is_dir($base . '/list')) mkdir($base . '/list', 0755, true);
+$short = array(); $long = array();
+foreach ($videos as $v) { if (($v['duration'] ?? 0) > 0 && $v['duration'] <= 60) $short[] = $v; if (($v['duration'] ?? 0) >= 600) $long[] = $v; }
+usort($short, function ($a, $b) { return $b['views'] - $a['views']; });
+usort($long, function ($a, $b) { return $b['views'] - $a['views']; });
+$shBody = '<h1>短い動画（1分以内）の人気一覧</h1><p class="meta">1分以内の短い動画 ' . count($short) . '本から再生数順に紹介</p>' . rankList(array_slice($short, 0, 30), $cmap);
+file_put_contents($base . '/list/short.html', rankPage('短い動画（1分以内）人気一覧｜uravid', '1分以内で見られる短い素人動画の人気一覧。再生数順に30本紹介します。', $shBody, $css));
+$urls[] = 'https://uravid.com/list/short.html';
+$loBody = '<h1>長めの動画（10分以上）の人気一覧</h1><p class="meta">10分以上の動画 ' . count($long) . '本から再生数順に紹介</p>' . rankList(array_slice($long, 0, 30), $cmap);
+file_put_contents($base . '/list/long.html', rankPage('長めの動画（10分以上）人気一覧｜uravid', '10分以上の長めの素人動画の人気一覧。再生数順に30本紹介します。', $loBody, $css));
+$urls[] = 'https://uravid.com/list/long.html';
+$classics = array();
+$cutoff = date('Y-m-d', time() - 30 * 86400);
+foreach ($videos as $v) { if (substr($v['postedAt'], 0, 10) <= $cutoff) $classics[] = $v; }
+usort($classics, function ($a, $b) { return $b['views'] - $a['views']; });
+$clBody = '<h1>懐かしの人気動画（公開から30日以上）</h1><p class="meta">公開から30日以上たった動画 ' . count($classics) . '本から再生数順に紹介</p>' . rankList(array_slice($classics, 0, 30), $cmap);
+file_put_contents($base . '/list/classics.html', rankPage('懐かしの人気動画（公開から30日以上）｜uravid', '公開から30日以上たっても再生され続けている素人動画の人気一覧。再生数順に30本紹介します。', $clBody, $css));
+$urls[] = 'https://uravid.com/list/classics.html';
+$rmBody = '<h1>削除申請窓口（権利者の方へ）</h1>'
+  . '<p>uravidは、クリエイター本人がX（旧Twitter）に投稿した動画へのリンクとサムネイルのみを掲載しており、動画ファイル自体は保持していません。掲載内容について、権利者ご本人または代理人の方から削除のご要望がある場合は、下記の方法でご連絡ください。確認のうえ、速やかに対応します。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">ご連絡方法</h2>'
+  . '<p>メール: neco2@muse.ai<br>件名に「削除申請」と記載し、次の情報をお知らせください。</p>'
+  . '<p>1. 対象ページのURL（uravid.com 内のURL）<br>2. 申請者のお名前と、権利者との関係<br>3. 削除を求める理由</p>'
+  . '<p class="note">ご本人確認ができない場合や、権利関係が確認できない場合は、対応できないことがあります。削除済みのURLは再登録防止リストに記録し、再掲載を防止します。</p>';
+file_put_contents($base . '/removal.html', plainPage('削除申請窓口（権利者の方へ）｜uravid', 'uravidへの削除申請窓口。権利者の方からの掲載削除のご要望を受け付けています。', $rmBody, $css));
+$urls[] = 'https://uravid.com/removal.html';
+$pvBody = '<h1>プライバシーポリシー</h1>'
+  . '<p>uravid（以下「当サイト」）は、利用者のプライバシーを尊重し、個人情報の収集を最小限にしています。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">アクセス解析について</h2><p>当サイトは、サイト改善のために独自のアクセス解析を行っています。記録するのは閲覧ページ、再生・クリック等の操作種別、流入元のドメイン名、日替わりで変わる匿名の識別子のみで、IPアドレスそのものは保存しません。個人を特定する目的では使用しません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">お気に入り等の保存について</h2><p>お気に入り、視聴履歴、年齢確認の状態は、利用者の端末内（localStorage / Cookie）にのみ保存され、サーバーには送信されません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">外部リンクについて</h2><p>当サイトから外部サイト（myfans、Xなど）へ移動した場合の個人情報の取り扱いは、各サイトのポリシーをご確認ください。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">お問い合わせ</h2><p>メール: neco2@muse.ai</p>';
+file_put_contents($base . '/privacy.html', plainPage('プライバシーポリシー｜uravid', 'uravidのプライバシーポリシー。アクセス解析と個人情報の取り扱いについて。', $pvBody, $css));
+$urls[] = 'https://uravid.com/privacy.html';
+$tmBody = '<h1>利用規約</h1>'
+  . '<p>この利用規約は、uravid（以下「当サイト」）の利用条件を定めるものです。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">年齢制限</h2><p>当サイトは成人向けコンテンツへのリンクを含みます。18歳未満の方は利用できません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">コンテンツについて</h2><p>当サイトは動画ファイルを保持せず、各プラットフォームへのリンクとサムネイルのみを掲載しています。動画の視聴・購入はリンク先の各サービスの規約に従ってください。当サイトのリンクの一部にはアフィリエイト（PR）が含まれます。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">禁止事項</h2><p>当サイトのコンテンツの無断転載、自動化された手段による大量アクセス、その他法令に違反する行為を禁止します。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">免責</h2><p>リンク先の内容・サービスについて当サイトは責任を負いません。掲載情報の正確性には努めますが、完全性を保証するものではありません。</p>'
+  . '<h2 style="font-size:16px;margin-top:24px">権利者の方へ</h2><p>掲載の削除をご希望の場合は<a href="/removal.html">削除申請窓口</a>からご連絡ください。</p>';
+file_put_contents($base . '/terms.html', plainPage('利用規約｜uravid', 'uravidの利用規約。年齢制限、コンテンツ、禁止事項について。', $tmBody, $css));
+$urls[] = 'https://uravid.com/terms.html';
+// Round7: per-video completion rates from analytics logs (last 30 days) -> data/completion.json
+$compPlays = array(); $comp90 = array();
+$logDir = dirname(__DIR__) . '/uravid_logs';
+for ($i = 0; $i < 30; $i++) {
+  $lf = $logDir . '/hits-' . gmdate('Y-m-d', time() + 9 * 3600 - $i * 86400) . '.log';
+  if (!file_exists($lf)) continue;
+  foreach (file($lf, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+    $e2 = json_decode($line, true);
+    if (!$e2 || empty($e2['v'])) continue;
+    if ($e2['t'] === 'play') $compPlays[$e2['v']] = (isset($compPlays[$e2['v']]) ? $compPlays[$e2['v']] : 0) + 1;
+    elseif ($e2['t'] === 'prog' && (int)($e2['q'] ?? 0) === 90) $comp90[$e2['v']] = (isset($comp90[$e2['v']]) ? $comp90[$e2['v']] : 0) + 1;
+  }
+}
+$comp = array();
+foreach ($compPlays as $vid => $n) { if ($n >= 3) $comp[$vid] = round((isset($comp90[$vid]) ? $comp90[$vid] : 0) / $n, 3); }
+file_put_contents($base . '/data/completion.json', json_encode($comp, JSON_UNESCAPED_UNICODE));
+// Round6: internal-link block (popular tags) injected into all generated pages
+$tagNavLinks = array();
+foreach (array_slice($sortedTags, 0, 8) as $tn) { $tagNavLinks[] = '<a href="/t/' . urlencode($tn) . '.html">' . e($tn) . '</a>'; }
+$tagNavHtml = '<h2 style="font-size:16px;margin-top:28px">人気タグ</h2><p>' . implode(' ／ ', $tagNavLinks) . '</p>';
+$injectFiles = array($base . '/tags.html', $base . '/removal.html', $base . '/privacy.html', $base . '/terms.html');
+foreach (array('/v/*.html', '/c/*.html', '/t/*.html', '/ranking/*.html', '/guide/*.html', '/platform/*.html', '/list/*.html') as $pat) {
+  foreach (glob($base . $pat) as $f) { $injectFiles[] = $f; }
+}
+foreach ($injectFiles as $f) {
+  $h = file_get_contents($f);
+  if ($h === false || strpos($h, '人気タグ') !== false) continue;
+  $cnt = 0;
+  $h2 = str_replace('<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2>', $tagNavHtml . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2>', $h, $cnt);
+  if ($cnt) file_put_contents($f, $h2);
+}
+$sm = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+foreach ($urls as $u) {
+  $pr = '0.5';
+  if ($u === 'https://uravid.com/') $pr = '1.0';
+  elseif (strpos($u, '/ranking/') !== false) $pr = '0.9';
+  elseif (strpos($u, '/t/') !== false || strpos($u, '/platform/') !== false || strpos($u, '/guide/') !== false) $pr = '0.8';
+  elseif (strpos($u, '/c/') !== false) $pr = '0.7';
+  elseif (strpos($u, '/v/') !== false) $pr = '0.6';
+  $sm .= '<url><loc>' . e($u) . '</loc><priority>' . $pr . '</priority></url>' . "\n";
+}
+$sm .= '</urlset>';
+file_put_contents($base . '/sitemap.xml', $sm);
+file_put_contents($base . '/robots.txt', "User-agent: *\nAllow: /\nSitemap: https://uravid.com/sitemap.xml\n");
+header('Content-Type: application/json');
+echo json_encode(array('videos' => count($keep_v), 'creators' => count($keep_c), 'tags' => count($keep_t), 'ranking' => 5, 'sitemap_urls' => count($urls), 'feed_items' => min(50, count($videos))));
