@@ -66,4 +66,9 @@ Options -Indexes
   RewriteRule ^b/p/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo_bsky&utm_campaign=round11&utm_content=popular [R=302,L]
   RewriteRule ^b/n/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo_bsky&utm_campaign=round11&utm_content=new_arrival [R=302,L]
   RewriteRule ^b/s/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo_bsky&utm_campaign=round11&utm_content=site_intro [R=302,L]
+  # 週間Top3（weekly_top3.py）: w-<動画ID> = weekly区分の動画リンク、wr = 週間ランキング
+  RewriteRule ^x/w-(v[0-9]+)$ /v/$1.html?utm_source=x&utm_medium=weekly&utm_content=$1 [R=302,L]
+  RewriteRule ^b/w-(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=weekly&utm_content=$1 [R=302,L]
+  RewriteRule ^x/wr$ /ranking/weekly.html [R=302,L]
+  RewriteRule ^b/wr$ /ranking/weekly.html?utm_source=bluesky&utm_medium=weekly [R=302,L]
 </IfModule>
