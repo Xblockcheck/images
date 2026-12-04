@@ -45,3 +45,25 @@ Options -Indexes
     Header set Cache-Control "no-cache"
   </IfModule>
 </FilesMatch>
+
+# 短縮URL（宣伝ポスト用・状態なしリダイレクト。転送先でUTMを付け、stats の lpv_source/medium/content 計測を維持する）
+# 形式: /x/... = X宣伝、/b/... = Bluesky（ミラー・専用枠）
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # X宣伝 → 動画ページ
+  RewriteRule ^x/(v[0-9]+)$ /v/$1.html?utm_source=x&utm_medium=promo&utm_content=$1 [R=302,L]
+  # X宣伝 → クリエイターページ
+  RewriteRule ^x/c-([A-Za-z0-9_-]+)$ /c/$1.html?utm_source=x&utm_medium=promo&utm_content=creator_$1 [R=302,L]
+  # X宣伝 → 週間ランキング
+  RewriteRule ^x/ranking$ /ranking/weekly.html?utm_source=x&utm_medium=promo&utm_content=ranking_weekly [R=302,L]
+  # Blueskyミラー → 動画ページ
+  RewriteRule ^b/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo&utm_content=$1 [R=302,L]
+  # Blueskyミラー → クリエイターページ
+  RewriteRule ^b/c-([A-Za-z0-9_-]+)$ /c/$1.html?utm_source=bluesky&utm_medium=promo&utm_content=creator_$1 [R=302,L]
+  # Blueskyミラー → 週間ランキング
+  RewriteRule ^b/ranking$ /ranking/weekly.html?utm_source=bluesky&utm_medium=promo&utm_content=ranking_weekly [R=302,L]
+  # Bluesky専用枠（ラウンド11タイプ比較）: p=popular / n=new_arrival / s=site_intro
+  RewriteRule ^b/p/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo_bsky&utm_campaign=round11&utm_content=popular [R=302,L]
+  RewriteRule ^b/n/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo_bsky&utm_campaign=round11&utm_content=new_arrival [R=302,L]
+  RewriteRule ^b/s/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo_bsky&utm_campaign=round11&utm_content=site_intro [R=302,L]
+</IfModule>
