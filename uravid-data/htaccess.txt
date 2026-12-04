@@ -71,4 +71,6 @@ Options -Indexes
   RewriteRule ^b/w-(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=weekly&utm_content=$1 [R=302,L]
   RewriteRule ^x/wr$ /ranking/weekly.html [R=302,L]
   RewriteRule ^b/wr$ /ranking/weekly.html?utm_source=bluesky&utm_medium=weekly [R=302,L]
+  # wr2 = ランキングページの og:image を表彰台画像に差し替えた後の新規エイリアス（Xのカードキャッシュ回避用、2026-12-04追加）
+  RewriteRule ^x/wr2$ /ranking/weekly.html [R=302,L]
 </IfModule>
