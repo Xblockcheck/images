@@ -398,6 +398,10 @@ select,input[type=text],input[type=password]{background:#09090b;color:#f4f4f5;bo
 .memo{width:100%;margin-top:4px}
 .btn{background:#27272a;color:#f4f4f5;border:0;border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer}
 .btn.grad{background:linear-gradient(90deg,#ff2d55,#8a3ffc);color:#fff}
+.reqdone{display:inline-block;background:#065f46;color:#ecfdf5;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700}
+#toast{position:fixed;left:12px;right:12px;bottom:84px;z-index:60;padding:12px 14px;border-radius:12px;font-size:13px;font-weight:700;display:none;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#toast.ok{background:#065f46;color:#ecfdf5}
+#toast.ng{background:#7f1d1d;color:#fee2e2}
 .fbtn{background:#141418;color:#a1a1aa;border:1px solid #27272a;border-radius:14px;padding:5px 11px;font-size:12px;cursor:pointer;margin:0 4px 6px 0}
 .fbtn.on{color:#f4f4f5;border-color:#ff2d55}
 .trend{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:8px}
@@ -480,7 +484,7 @@ if ($doneReqs) { echo '<details><summary>終わった依頼</summary>'; foreach 
 <p class="small">own <?php echo $linkCount['own']; ?> / post <?php echo $linkCount['post']; ?> / profile <?php echo $linkCount['profile']; ?> / direct <?php echo $linkCount['direct']; ?> — 強い導線 <?php echo round($strongPct, 1); ?>%</p>
 
 <h2>弱い導線の作業リスト（残り <?php echo $weakOpen; ?> 本）</h2>
-<p><?php $rb = isset($reqMap['link_bulk:all']) ? $reqMap['link_bulk:all'] : null; if ($rb && ($rb['status'] === 'pending' || $rb['status'] === 'doing')) echo '<span class="small">一括付け替えを受け付け中' . ($rb['note'] ? '（' . he($rb['note']) . '）' : '') . '</span>'; else echo '<button class="btn grad" onclick="requestFix(\'link_bulk\', \'all\', this)">弱い導線を全部まとめて依頼</button>'; ?> <span class="small">30分おきに再生数の多い順で処理します</span></p>
+<p><?php $rb = isset($reqMap['link_bulk:all']) ? $reqMap['link_bulk:all'] : null; if ($rb && ($rb['status'] === 'pending' || $rb['status'] === 'doing')) echo '<span class="reqdone">一括付け替えを受け付け中' . ($rb['note'] ? '（' . he($rb['note']) . '）' : '') . '</span>'; else echo '<button class="btn grad" onclick="requestFix(\'link_bulk\', \'all\', this)">弱い導線を全部まとめて依頼</button>'; ?> <span class="small">30分おきに再生数の多い順で処理します</span></p>
 <div>
 <button class="fbtn on" data-f="all">全部</button><button class="fbtn" data-f="open">未対応</button><button class="fbtn" data-f="profile">profileのみ</button><button class="fbtn" data-f="direct">directのみ</button><button class="fbtn" data-f="done">対応済・保留</button>
 </div>
@@ -502,7 +506,7 @@ if ($doneReqs) { echo '<details><summary>終わった依頼</summary>'; foreach 
 </select>
 <input type="text" class="memo" placeholder="メモ" value="<?php echo he($memo); ?>" onchange="saveVideo('<?php echo he($id); ?>', this)">
 </div>
-<div style="margin-top:5px"><?php $rq = isset($reqMap['link:' . $id]) ? $reqMap['link:' . $id] : null; if ($rq && ($rq['status'] === 'pending' || $rq['status'] === 'doing')) echo '<span class="small">付け替え依頼済み（' . ($rq['status'] === 'doing' ? '対応中' : '依頼中') . '）</span>'; else echo '<button class="btn grad" onclick="requestFix(\'link\', \'' . he($id) . '\', this)">付け替えを頼む</button>'; ?></div>
+<div style="margin-top:5px"><?php $rq = isset($reqMap['link:' . $id]) ? $reqMap['link:' . $id] : null; if ($rq && ($rq['status'] === 'pending' || $rq['status'] === 'doing')) echo '<span class="reqdone">付け替え依頼済み（' . ($rq['status'] === 'doing' ? '対応中' : '依頼中') . '）</span>'; else echo '<button class="btn grad" onclick="requestFix(\'link\', \'' . he($id) . '\', this)">付け替えを頼む</button>'; ?></div>
 </div>
 <?php } ?>
 </div>
@@ -532,7 +536,7 @@ foreach ($rows as $id => $pc) {
 <?php if ($reps) { ?>
 <?php if ($unseenReps > 0) echo '<p><button class="btn" onclick="markReportsSeen(\'' . he($latestRepTs) . '\', this)">全部確認済みにする</button></p>'; ?>
 <table><tr><th>日時</th><th>動画</th><th>種類</th><th>内容</th></tr>
-<?php foreach (array_slice($reps, 0, 20) as $e) { $t2 = isset($title[$e['v']]) ? $title[$e['v']] : ''; $rq = isset($reqMap['report:' . $e['v']]) ? $reqMap['report:' . $e['v']] : null; $rqh = ($rq && ($rq['status'] === 'pending' || $rq['status'] === 'doing')) ? '<br><span class="small">対応依頼中</span>' : '<br><button class="btn grad" onclick="requestFix(\'report\', \'' . he($e['v']) . '\', this)">対応を頼む</button>'; echo '<tr><td>' . he($e['ts']) . '</td><td><a href="/v/' . he($e['v']) . '.html">' . he($e['v']) . '</a> ' . he(mb_substr($t2, 0, 24)) . '</td><td>' . he($e['reason']) . '</td><td>' . he(mb_substr(isset($e['detail']) ? $e['detail'] : '', 0, 80)) . $rqh . '</td></tr>'; } ?>
+<?php foreach (array_slice($reps, 0, 20) as $e) { $t2 = isset($title[$e['v']]) ? $title[$e['v']] : ''; $rq = isset($reqMap['report:' . $e['v']]) ? $reqMap['report:' . $e['v']] : null; $rqh = ($rq && ($rq['status'] === 'pending' || $rq['status'] === 'doing')) ? '<br><span class="reqdone">対応依頼中</span>' : '<br><button class="btn grad" onclick="requestFix(\'report\', \'' . he($e['v']) . '\', this)">対応を頼む</button>'; echo '<tr><td>' . he($e['ts']) . '</td><td><a href="/v/' . he($e['v']) . '.html">' . he($e['v']) . '</a> ' . he(mb_substr($t2, 0, 24)) . '</td><td>' . he($e['reason']) . '</td><td>' . he(mb_substr(isset($e['detail']) ? $e['detail'] : '', 0, 80)) . $rqh . '</td></tr>'; } ?>
 </table>
 <?php } else { echo '<p class="small">まだ報告はありません</p>'; } ?>
 </section>
@@ -555,7 +559,7 @@ foreach ($rows as $id => $pc) {
 </table>
 <h2>検索結果0件のキーワード（直近7日）</h2>
 <table><tr><th>キーワード</th><th class="num">回数</th><th></th></tr>
-<?php $zz = $week['zero']; arsort($zz); foreach (array_slice($zz, 0, 20, true) as $w2 => $n) { $hd = isset($ad['zero_handled'][$w2]); $rq = isset($reqMap['zero:' . $w2]) ? $reqMap['zero:' . $w2] : null; $rqh = ($rq && ($rq['status'] === 'pending' || $rq['status'] === 'doing')) ? ' <span class="small">仕入れ依頼中</span>' : ' <button class="btn grad" data-kw="' . he($w2) . '" onclick="requestFix(\'zero\', this.getAttribute(\'data-kw\'), this)">仕入れを頼む</button>'; echo '<tr' . ($hd ? ' class="done"' : '') . '><td>' . he($w2) . '</td><td class="num">' . $n . '</td><td class="num"><button class="btn" onclick="toggleZero(this, \'' . he(addslashes($w2)) . '\', ' . ($hd ? '0' : '1') . ')">' . ($hd ? '戻す' : '対応済み') . '</button>' . $rqh . '</td></tr>'; } if (!$zz) echo '<tr><td colspan="3" class="small">データなし</td></tr>'; ?>
+<?php $zz = $week['zero']; arsort($zz); foreach (array_slice($zz, 0, 20, true) as $w2 => $n) { $hd = isset($ad['zero_handled'][$w2]); $rq = isset($reqMap['zero:' . $w2]) ? $reqMap['zero:' . $w2] : null; $rqh = ($rq && ($rq['status'] === 'pending' || $rq['status'] === 'doing')) ? ' <span class="reqdone">仕入れ依頼中</span>' : ' <button class="btn grad" data-kw="' . he($w2) . '" onclick="requestFix(\'zero\', this.getAttribute(\'data-kw\'), this)">仕入れを頼む</button>'; echo '<tr' . ($hd ? ' class="done"' : '') . '><td>' . he($w2) . '</td><td class="num">' . $n . '</td><td class="num"><button class="btn" onclick="toggleZero(this, \'' . he(addslashes($w2)) . '\', ' . ($hd ? '0' : '1') . ')">' . ($hd ? '戻す' : '対応済み') . '</button>' . $rqh . '</td></tr>'; } if (!$zz) echo '<tr><td colspan="3" class="small">データなし</td></tr>'; ?>
 </table>
 <h2>視聴完了率（直近7日）</h2>
 <p>25%: <?php echo $week['prog'][25]; ?> / 50%: <?php echo $week['prog'][50]; ?> / 75%: <?php echo $week['prog'][75]; ?> / 90%: <?php echo $week['prog'][90]; ?></p>
@@ -648,11 +652,25 @@ function toggleZero(btn, kw, on) {
 function markReportsSeen(ts, btn) {
     post({ api: 'reports_seen', csrf: CSRF, ts: ts }, function (ok) { if (ok) location.reload(); else alert('保存に失敗しました'); });
 }
+function showToast(msg, ok) {
+    var t = document.getElementById('toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.className = ok ? 'ok' : 'ng';
+    t.style.display = 'block';
+    clearTimeout(window._tt);
+    window._tt = setTimeout(function () { t.style.display = 'none'; }, 5000);
+}
 function requestFix(type, target, btn) {
     btn.disabled = true; btn.textContent = '送信中…';
     post({ api: 'request', csrf: CSRF, type: type, target: target }, function (ok) {
-        if (ok) { var s = document.createElement('span'); s.className = 'small'; s.textContent = '依頼済み（依頼中）'; btn.parentNode.replaceChild(s, btn); }
-        else { btn.disabled = false; btn.textContent = '失敗・もう一度タップ'; }
+        if (ok) {
+            var s = document.createElement('span'); s.className = 'reqdone'; s.textContent = '依頼済み・対応待ち'; btn.parentNode.replaceChild(s, btn);
+            showToast('依頼を受け付けました。進み具合は「今日」タブの「依頼の状況」に出ます', true);
+        } else {
+            btn.disabled = false; btn.textContent = '失敗・もう一度タップ';
+            showToast('送信に失敗しました。もう一度タップしてください', false);
+        }
     });
 }
 var curFilter = 'all';
