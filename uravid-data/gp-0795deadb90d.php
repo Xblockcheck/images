@@ -206,7 +206,7 @@ foreach ($videos as $v) {
     . '<title>' . e($pageTitle) . '</title>'
     . '<meta name="description" content="' . e($desc) . '">'
     . '<link rel="canonical" href="https://uravid.com/v/' . e($v['id']) . '.html">'
-    . '<meta property="og:type" content="video.other">'
+    . '<meta property="og:type" content="website">'
     . '<meta property="og:title" content="' . e($pageTitle) . '">'
     . '<meta property="og:description" content="' . e($desc) . '">'
     . '<meta property="og:image" content="' . e($ogimg) . '">'
