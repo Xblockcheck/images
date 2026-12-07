@@ -659,6 +659,10 @@ $opsStale = !$opsUpdatedTs || (time() - $opsUpdatedTs) > 3 * 3600;
 <div class="card"><span class="lb">年齢確認通過率</span><b><?php echo $t['age_shows'] ? round($t['age_passes']/$t['age_shows']*100) : 0; ?>%</b></div>
 </div>
 
+<h2>動画別CTR Top20（日次ユニーク合計）</h2>
+<table><tr><th>動画</th><th class="num">閲覧者</th><th class="num">myfans CTR</th><th class="num">FANZA CTR</th><th>信頼度</th></tr>
+<?php foreach (($t['ctr_by'] ?? array()) as $r) { $rel = ($r['viewers'] < 30 || ($r['myfans_clicks'] + $r['fanza_clicks']) < 3) ? '参考' : ($r['viewers'] < 100 ? '中' : '高'); echo '<tr><td>' . he($r['id']) . '</td><td class="num">' . $r['viewers'] . '</td><td class="num">' . $r['myfans_ctr'] . '%</td><td class="num">' . $r['fanza_ctr'] . '%</td><td>' . $rel . '</td></tr>'; } ?>
+</table>
 <h2>アラート</h2>
 <?php if ($alerts) { foreach ($alerts as $a) echo '<div class="alert' . ($a['lv'] === 'high' ? ' high' : '') . '">' . he($a['text']) . '</div>'; } else { echo '<p class="small">異常はありません</p>'; } ?>
 
