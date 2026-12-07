@@ -329,7 +329,7 @@ function videoCard(v, rank, variant) {
   // 'new'（新着）は全カード同じ16/9枠に統一し、縦動画はぼかし背景＋全体表示で揃える
   const fitCell = portrait && variant === 'new';
   const cls = 'card pressable' +
-    (variant === 'plain' ? ' card-plain'
+    ((variant === 'plain' || variant === 'tag') ? ' card-plain'
       : variant === 'np' ? ' card-plain' + (portrait ? ' card-portrait' : '')
       : variant === 'new' ? ' card-plain' + (fitCell ? ' card-fitcell' : '')
       : fit ? ' card-fit' : ' card-wide') +
@@ -337,7 +337,7 @@ function videoCard(v, rank, variant) {
   const bgHtml = (fit || fitCell)
     ? '<img class="card-thumb-bg" decoding="async" src="' + esc(v.thumb) + '" alt="" aria-hidden="true" loading="lazy">'
     : '';
-  const statsHtml = (variant === 'plain' || variant === 'np' || variant === 'new') ? '' :
+  const statsHtml = (variant === 'plain' || variant === 'tag' || variant === 'np' || variant === 'new') ? '' :
     '<div class="card-stats">' +
       '<span class="cs">' + STAT_HEART_SVG + '<span>' + fmtViews(v.likes || 0) + '</span></span>' +
       '<span class="cs">' + STAT_EYE_SVG + '<span>' + fmtViews(v.views || 0) + '</span></span>' +
@@ -404,7 +404,7 @@ function fanzaGridCard() {
     '</article>';
 }
 function gridCardsHtml(videos, withRank, variant, offset) {
-  const mix = (variant === 'new' || withRank);
+  const mix = (variant === 'new' || variant === 'tag' || withRank);
   let html = '';
   videos.forEach((v, i) => {
     html += videoCard(v, withRank ? offset + i + 1 : null, variant);
@@ -763,7 +763,7 @@ function renderTag(tag) {
       '<p class="page-sub">動画 ' + vids.length + ' 本 ・ 総再生数 ' + fmtViews(totalViews) + ' 回</p>' +
       crowHtml +
       sortBarHtml() +
-      gridHtml(vids, sortMode === 'popular', 'plain')
+      gridHtml(vids, sortMode === 'popular', 'tag')
     );
   };
   rerenderCurrent = draw;
