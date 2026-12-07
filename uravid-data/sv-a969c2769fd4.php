@@ -9,9 +9,10 @@ $out = array('day' => $day, 'pv' => 0, 'visitors' => 0, 'plays' => 0, 'clicks' =
              'favs' => 0, 'wants' => 0, 'lpv' => 0, 'top_lpv' => array(), 'lpv_medium' => array(), 'lpv_source' => array(), 'lpv_content' => array(), 'clicks_by_creator' => array(), 'plays_by_creator' => array(), 'top_videos' => array(), 'top_faved' => array(), 'top_wanted' => array(), 'top_clicked' => array(),
              'top_searches' => array(), 'zero_searches' => array(),
              'prog' => array('25' => 0, '50' => 0, '75' => 0, '90' => 0),
-             'referrers' => array(), 'routes' => array(), 'kaiyu_by_source' => array(), 'clicks_by_linktype' => array(), 'fanza_by' => array(), 'ctr_by' => array(), 'prog_by' => array(), 'fanza_btn_by' => array());
+             'referrers' => array(), 'routes' => array(), 'kaiyu_by_source' => array(), 'clicks_by_linktype' => array(), 'fanza_by' => array(), 'ctr_by' => array(), 'prog_by' => array(), 'fanza_btn_by' => array(), 'clicks_by_source' => array());
+function srcLabel($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($um==='pin')return 'X固定';if($um==='promo'||$um==='weekly')return 'X宣伝';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky')return 'Bluesky';if($rf==='google')return 'Google';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
 if (is_file($file)) {
-    $users = array(); $plays = array(); $lpvBy = array(); $lpvMed = array(); $lpvSrc = array(); $lpvCon = array(); $refs = array(); $routes = array(); $faved = array(); $wanted = array(); $clicksBy = array(); $fanzaBy = array(); $viewU=array(); $clickU=array(); $fanzaU=array(); $btnU=array(); $fbtnU=array(); $gbtnU=array(); $fclickK=array(); $progU=array(); $searches = array(); $zeroS = array();
+    $users = array(); $plays = array(); $lpvBy = array(); $lpvMed = array(); $lpvSrc = array(); $lpvCon = array(); $refs = array(); $routes = array(); $faved = array(); $wanted = array(); $clicksBy = array(); $fanzaBy = array(); $viewU=array(); $clickU=array(); $fanzaU=array(); $srcClick=array(); $btnU=array(); $fbtnU=array(); $gbtnU=array(); $fclickK=array(); $progU=array(); $searches = array(); $zeroS = array();
     $uidPv = array(); $uidSrc = array();
     $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $ln) {
@@ -37,10 +38,10 @@ if (is_file($file)) {
             $out['plays']++;
             if (!empty($e['v'])) $plays[$e['v']] = (isset($plays[$e['v']]) ? $plays[$e['v']] : 0) + 1;
         } elseif ($e['t'] === 'click') {
-            $out['clicks']++;
+            $out['clicks']++; $sl=srcLabel($e); if(!isset($srcClick[$sl]))$srcClick[$sl]=array('myfans'=>0,'fanza'=>0); $srcClick[$sl]['myfans']++;
             if (!empty($e['v']) && !empty($e['u'])) $clickU[$e['v']][$e['u']]=1; if (!empty($e['v'])) $clicksBy[$e['v']] = (isset($clicksBy[$e['v']]) ? $clicksBy[$e['v']] : 0) + 1;
         } elseif ($e['t'] === 'fanzaclick') {
-            $out['fanza_clicks']++;
+            $out['fanza_clicks']++; $sl=srcLabel($e); if(!isset($srcClick[$sl]))$srcClick[$sl]=array('myfans'=>0,'fanza'=>0); $srcClick[$sl]['fanza']++;
             if (!empty($e['v']) && !empty($e['u'])) $fanzaU[$e['v']][$e['u']]=1; if (!empty($e['u'])) $fclickK[(isset($e['sv'])?$e['sv']:'').'|'.(isset($e['fp'])?$e['fp']:'')][$e['u']]=1; $fk = !empty($e['fp']) ? $e['fp'] : (!empty($e['v']) ? $e['v'] : ''); if ($fk !== '') $fanzaBy[$fk] = (isset($fanzaBy[$fk]) ? $fanzaBy[$fk] : 0) + 1;
         } elseif ($e['t'] === 'reel') {
             $out['reel_opens']++;
@@ -83,7 +84,7 @@ if (is_file($file)) {
             elseif ($bd === 'fanza') { $bsv=isset($e['sv'])?$e['sv']:''; $bfp=isset($e['fp'])?$e['fp']:''; if ($bsv!=='') $fbtnU[$bsv.'|'.$bfp][$e['u']]=1; elseif ($bfp!=='') $gbtnU[$bfp][$e['u']]=1; }
         }
     }
-    $out['visitors'] = count($users);
+    $out['visitors'] = count($users); $out['clicks_by_source']=$srcClick;
     // 流入元別回遊（初回接触の流入元で訪問者を分類し、PV/訪問者を出す。2026-12-06）
     $kaiyu = array();
     foreach ($uidPv as $u => $n) {
