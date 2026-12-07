@@ -9,9 +9,9 @@ $out = array('day' => $day, 'pv' => 0, 'visitors' => 0, 'plays' => 0, 'clicks' =
              'favs' => 0, 'wants' => 0, 'lpv' => 0, 'top_lpv' => array(), 'lpv_medium' => array(), 'lpv_source' => array(), 'lpv_content' => array(), 'clicks_by_creator' => array(), 'plays_by_creator' => array(), 'top_videos' => array(), 'top_faved' => array(), 'top_wanted' => array(), 'top_clicked' => array(),
              'top_searches' => array(), 'zero_searches' => array(),
              'prog' => array('25' => 0, '50' => 0, '75' => 0, '90' => 0),
-             'referrers' => array(), 'routes' => array(), 'kaiyu_by_source' => array(), 'clicks_by_linktype' => array(), 'fanza_by' => array(), 'ctr_by' => array());
+             'referrers' => array(), 'routes' => array(), 'kaiyu_by_source' => array(), 'clicks_by_linktype' => array(), 'fanza_by' => array(), 'ctr_by' => array(), 'prog_by' => array(), 'fanza_btn_by' => array());
 if (is_file($file)) {
-    $users = array(); $plays = array(); $lpvBy = array(); $lpvMed = array(); $lpvSrc = array(); $lpvCon = array(); $refs = array(); $routes = array(); $faved = array(); $wanted = array(); $clicksBy = array(); $fanzaBy = array(); $viewU=array(); $clickU=array(); $fanzaU=array(); $searches = array(); $zeroS = array();
+    $users = array(); $plays = array(); $lpvBy = array(); $lpvMed = array(); $lpvSrc = array(); $lpvCon = array(); $refs = array(); $routes = array(); $faved = array(); $wanted = array(); $clicksBy = array(); $fanzaBy = array(); $viewU=array(); $clickU=array(); $fanzaU=array(); $btnU=array(); $fbtnU=array(); $gbtnU=array(); $fclickK=array(); $progU=array(); $searches = array(); $zeroS = array();
     $uidPv = array(); $uidSrc = array();
     $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $ln) {
@@ -41,7 +41,7 @@ if (is_file($file)) {
             if (!empty($e['v']) && !empty($e['u'])) $clickU[$e['v']][$e['u']]=1; if (!empty($e['v'])) $clicksBy[$e['v']] = (isset($clicksBy[$e['v']]) ? $clicksBy[$e['v']] : 0) + 1;
         } elseif ($e['t'] === 'fanzaclick') {
             $out['fanza_clicks']++;
-            if (!empty($e['v']) && !empty($e['u'])) $fanzaU[$e['v']][$e['u']]=1; $fk = !empty($e['fp']) ? $e['fp'] : (!empty($e['v']) ? $e['v'] : ''); if ($fk !== '') $fanzaBy[$fk] = (isset($fanzaBy[$fk]) ? $fanzaBy[$fk] : 0) + 1;
+            if (!empty($e['v']) && !empty($e['u'])) $fanzaU[$e['v']][$e['u']]=1; if (!empty($e['u'])) $fclickK[(isset($e['sv'])?$e['sv']:'').'|'.(isset($e['fp'])?$e['fp']:'')][$e['u']]=1; $fk = !empty($e['fp']) ? $e['fp'] : (!empty($e['v']) ? $e['v'] : ''); if ($fk !== '') $fanzaBy[$fk] = (isset($fanzaBy[$fk]) ? $fanzaBy[$fk] : 0) + 1;
         } elseif ($e['t'] === 'reel') {
             $out['reel_opens']++;
         } elseif ($e['t'] === 'ageshow') {
@@ -76,6 +76,11 @@ if (is_file($file)) {
         } elseif ($e['t'] === 'prog') {
             $qk = isset($e['q']) ? (string)(int)$e['q'] : '';
             if (isset($out['prog'][$qk])) $out['prog'][$qk]++;
+            if (!empty($e['v']) && !empty($e['u']) && isset($out['prog'][$qk])) $progU[$e['v']][$qk][$e['u']]=1;
+        } elseif ($e['t'] === 'btnview' && !empty($e['u'])) {
+            $bd = isset($e['d']) ? $e['d'] : '';
+            if ($bd === 'myfans' && !empty($e['v'])) $btnU[$e['v']][$e['u']]=1;
+            elseif ($bd === 'fanza') { $bsv=isset($e['sv'])?$e['sv']:''; $bfp=isset($e['fp'])?$e['fp']:''; if ($bsv!=='') $fbtnU[$bsv.'|'.$bfp][$e['u']]=1; elseif ($bfp!=='') $gbtnU[$bfp][$e['u']]=1; }
         }
     }
     $out['visitors'] = count($users);
@@ -109,7 +114,9 @@ if (is_file($file)) {
     foreach ($clicksBy as $id => $cnt) { $tc[] = array('id' => $id, 'count' => $cnt); if (count($tc) >= 10) break; }
     $out['top_clicked'] = $tc;
     arsort($fanzaBy); $out['fanza_by'] = array_slice($fanzaBy, 0, 20, true);
-    $ctr=array(); foreach($viewU as $vid=>$us){$vu=count($us);$cu=isset($clickU[$vid])?count($clickU[$vid]):0;$fu=isset($fanzaU[$vid])?count($fanzaU[$vid]):0;$ctr[] = array('id'=>$vid,'viewers'=>$vu,'myfans_clicks'=>$cu,'fanza_clicks'=>$fu,'myfans_ctr'=>$vu?round($cu/$vu*100,2):0,'fanza_ctr'=>$vu?round($fu/$vu*100,2):0);} usort($ctr,function($a,$b){return $b['viewers']-$a['viewers'];}); $out['ctr_by']=array_slice($ctr,0,100);
+    $ctr=array(); foreach($viewU as $vid=>$us){$vu=count($us);$cu=isset($clickU[$vid])?count($clickU[$vid]):0;$fu=isset($fanzaU[$vid])?count($fanzaU[$vid]):0;$bv=isset($btnU[$vid])?count($btnU[$vid]):0;$bm=0; if(isset($btnU[$vid])&&isset($clickU[$vid])) foreach($btnU[$vid] as $uu=>$one) if(isset($clickU[$vid][$uu])) $bm++; $fbv=array(); $fbm=array(); foreach($fbtnU as $kk=>$uu2){$pp=explode('|',$kk,2); if($pp[0]===$vid){foreach($uu2 as $uu=>$one){$fbv[$uu]=1; if(isset($fclickK[$kk][$uu])) $fbm[$uu]=1;}}} $ctr[] = array('id'=>$vid,'viewers'=>$vu,'myfans_clicks'=>$cu,'fanza_clicks'=>$fu,'myfans_ctr'=>$vu?round($cu/$vu*100,2):0,'fanza_ctr'=>$vu?round($fu/$vu*100,2):0,'btn_viewers'=>$bv,'btn_rate'=>$vu?round($bv/$vu*100,2):0,'viewer_ctr'=>$bv?round($bm/$bv*100,2):0,'fanza_btn_viewers'=>count($fbv),'fanza_viewer_ctr'=>count($fbv)?round(count($fbm)/count($fbv)*100,2):0,'p25'=>isset($progU[$vid]['25'])?count($progU[$vid]['25']):0,'p50'=>isset($progU[$vid]['50'])?count($progU[$vid]['50']):0,'p75'=>isset($progU[$vid]['75'])?count($progU[$vid]['75']):0,'p90'=>isset($progU[$vid]['90'])?count($progU[$vid]['90']):0);} usort($ctr,function($a,$b){return $b['viewers']-$a['viewers'];}); $out['ctr_by']=array_slice($ctr,0,100);
+    $pb=array(); foreach($progU as $vid=>$qs2){$pb[]=array('id'=>$vid,'p25'=>isset($qs2['25'])?count($qs2['25']):0,'p50'=>isset($qs2['50'])?count($qs2['50']):0,'p75'=>isset($qs2['75'])?count($qs2['75']):0,'p90'=>isset($qs2['90'])?count($qs2['90']):0);} usort($pb,function($a,$b){return $b['p25']-$a['p25'];}); $out['prog_by']=array_slice($pb,0,100);
+    $gb=array(); foreach($gbtnU as $fp2=>$uu2){$gm=0; $gk='|'.$fp2; if(isset($fclickK[$gk])) foreach($uu2 as $uu=>$one) if(isset($fclickK[$gk][$uu])) $gm++; $gb[]=array('fp'=>$fp2,'btn_viewers'=>count($uu2),'viewer_ctr'=>count($uu2)?round($gm/count($uu2)*100,2):0);} $out['fanza_btn_by']=$gb;
     arsort($lpvBy);
     $tl = array();
     foreach ($lpvBy as $id => $cnt) { $tl[] = array('id' => $id, 'count' => $cnt); if (count($tl) >= 10) break; }
