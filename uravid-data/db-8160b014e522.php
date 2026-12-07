@@ -656,6 +656,7 @@ $opsStale = !$opsUpdatedTs || (time() - $opsUpdatedTs) > 3 * 3600;
 <div class="card"><span class="lb">リール開放</span><b><?php echo $t['reel_opens']; ?></b></div>
 <div class="card"><span class="lb">年齢確認 表示/通過</span><b><?php echo $t['age_shows']; ?>/<?php echo $t['age_passes']; ?></b></div>
 <div class="card"><span class="lb">ほしい</span><b><?php echo $t['wants']; ?></b></div>
+<div class="card"><span class="lb">年齢確認通過率</span><b><?php echo $t['age_shows'] ? round($t['age_passes']/$t['age_shows']*100) : 0; ?>%</b></div>
 </div>
 
 <h2>アラート</h2>
