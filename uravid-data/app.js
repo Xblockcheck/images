@@ -1446,7 +1446,7 @@ document.addEventListener('click', e => {
   if (fo) { const it = (fanzaCache || []).find(x => String(x.id) === fo.dataset.fanzaOpen); if (it) {
     let ov = document.getElementById('fanza-sheet'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'fanza-sheet';
-    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:flex-end';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:flex-end;overflow:hidden'; document.body.style.overflow='hidden';
     ov.innerHTML = '<div style="background:#14141c;width:100%;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:14px">' +
       '<div style="text-align:right"><button type="button" id="fanza-close" style="background:none;border:0;color:#fff;font-size:22px">×</button></div>' +
       (it.movie ? '<iframe src="' + it.movie + '" style="width:100%;aspect-ratio:560/360;border:0;border-radius:12px" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url"></iframe>' : '<img src="fimg.php?u=' + encodeURIComponent(it.image) + '" style="width:100%;border-radius:12px">') +
@@ -1457,7 +1457,7 @@ document.addEventListener('click', e => {
       ((it.samples && it.samples.length) ? '<div style="display:flex;gap:6px;overflow-x:auto">' + it.samples.map(u => '<img loading="lazy" src="fimg.php?u=' + encodeURIComponent(u) + '" style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:0 0 auto">').join('') + '</div>' : '') +
       '</div>';
     document.body.appendChild(ov);
-    ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.id === 'fanza-close') ov.remove(); });
+    ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.id === 'fanza-close') { ov.remove(); document.body.style.overflow=''; } });
   } return; }
   const fp = e.target.closest('[data-fanza-play]');
   if (fp && fp.dataset.fanzaPlay) { fp.innerHTML = '<iframe src="' + fp.dataset.fanzaPlay + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url"></iframe>'; return; }
