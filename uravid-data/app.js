@@ -1321,7 +1321,7 @@ async function renderFanza(v) {
   let h = 0; for (const ch of v.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const picks = [0, 1, 2].map(i => fanzaCache[(h + i) % fanzaCache.length]);
   $('#detail-fanza').innerHTML = picks.map(it =>
-    '<div class="mini-card">' +
+    '<div class="mini-card" data-fanza-product-id="' + esc(it.id) + '" data-source-video-id="' + esc(v.id) + '">' +
     '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored">' +
     '<img loading="lazy" referrerpolicy="unsafe-url" src="' + esc('fimg.php?u=' + encodeURIComponent(it.image)) + '" alt="">' +
     '<span class="mini-title">' + esc(it.title) + '</span>' +
@@ -1445,7 +1445,7 @@ document.addEventListener('click', e => {
   const fo = e.target.closest('[data-fanza-open]');
   if (fo) { const it = (fanzaCache || []).find(x => String(x.id) === fo.dataset.fanzaOpen); if (it) {
     let ov = document.getElementById('fanza-sheet'); if (ov) ov.remove();
-    ov = document.createElement('div'); ov.id = 'fanza-sheet';
+    ov = document.createElement('div'); ov.id = 'fanza-sheet'; ov.dataset.fanzaProductId = it.id; ov.dataset.sourceVideoId = currentDetailId || '';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:flex-end;overflow:hidden'; document.body.style.overflow='hidden';
     ov.innerHTML = '<div style="background:#14141c;width:100%;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:14px">' +
       '<div style="text-align:right"><button type="button" id="fanza-close" style="background:none;border:0;color:#fff;font-size:22px">×</button></div>' +
@@ -1463,7 +1463,7 @@ document.addEventListener('click', e => {
   if (fp && fp.dataset.fanzaPlay) { fp.innerHTML = '<iframe src="' + fp.dataset.fanzaPlay + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url"></iframe>'; return; }
   const fmBtn = e.target.closest('[data-fanza-movie]');
   if (fmBtn) { const box = fmBtn.nextElementSibling; box.innerHTML = box.innerHTML ? '' : '<iframe src="' + fmBtn.dataset.fanzaMovie + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url" loading="lazy"></iframe>'; }
-  if (e.target.closest('#detail-fanza a') || e.target.closest('[data-fanza-grid]')) { if (typeof trackHit === 'function') trackHit('fanzaclick', (e.target.closest('[data-fanza-open]')||{}).dataset?.fanzaOpen || currentDetailId || ''); }
+  if (e.target.closest('#detail-fanza a') || e.target.closest('[data-fanza-grid]')) { var fh = e.target.closest('[data-fanza-product-id]'); var fsv = fh ? (fh.dataset.sourceVideoId || '') : ''; var ffp = fh ? (fh.dataset.fanzaProductId || '') : ''; if (typeof trackHit === 'function') trackHit('fanzaclick', fsv, 0, { sv: fsv, fp: ffp }); }
   const pushBtn = e.target.closest('[data-push-toggle]');
   if (pushBtn) {
     pushBtn.disabled = true;
