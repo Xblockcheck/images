@@ -822,7 +822,7 @@
     "views": 923447,
     "postedAt": "2026-11-18T21:00:00+09:00",
     "sourceUrl": "https://x.com/srk_raw/status/2123023413761683700",
-    "watchUrl": "https://mfco.link/r/j4EwaaZ3xPs43EpNERRg7Ks8",
+    "watchUrl": "https://mfco.link/r/VQn2EF9y5gQwVqMQDemN9GY7",
     "videoUrl": "https://video.twimg.com/amplify_video/2122904291702951936/vid/avc1/1280x720/xqutbFwOpVi099hv.mp4",
     "likes": 9878,
     "tags": [
@@ -836,7 +836,7 @@
     "width": 1920,
     "height": 1080,
     "hdUrl": "https://video.twimg.com/amplify_video/2122904291702951936/vid/avc1/1920x1080/fvlvC1vgzeVFEhOc.mp4",
-    "linkType": "post"
+    "linkType": "own"
   },
   {
     "id": "v033",
@@ -888,7 +888,7 @@
     "width": 1920,
     "height": 1080,
     "hdUrl": "https://video.twimg.com/amplify_video/2121193257497714688/vid/avc1/1920x1080/JOfwtGlbONVEnZfR.mp4",
-    "linkType": "post"
+    "linkType": "own"
   },
   {
     "id": "v035",
@@ -2171,7 +2171,7 @@
     "width": 1280,
     "height": 720,
     "hdUrl": "https://video.twimg.com/amplify_video/2075575009242959873/vid/avc1/1280x720/5ZnO63kNKkNpswjg.mp4",
-    "linkType": "post"
+    "linkType": "own"
   },
   {
     "id": "v101",
