@@ -567,6 +567,8 @@ function renderHome() {
     '<div class="crow-track">' + crowHtml + '</div>' +
     top3Html +
     todayHtml +
+    '<h2 class="section-title hrow-second">新着フィード</h2>' +
+    '<div>' + sorted.slice(0, 10).map(v => { const cc = creatorById(v.creatorId) || {}; return '<article class="card card-plain" data-video-id="' + esc(v.id) + '" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;padding:8px"><img class="avatar-sm" src="' + esc(cc.avatar || '') + '" alt=""><b>' + esc(cc.name || '') + '</b><span class="small">' + fmtRelative(v.postedAt) + '</span></div><div class="card-thumb-wrap"><img class="card-thumb" loading="lazy" src="' + esc(v.thumb) + '" alt=""></div><div class="card-body"><h3 class="card-title">' + esc(v.title) + '</h3><div class="card-stats-line"><span class="csl-views">' + fmtViews(v.views) + '回再生</span></div></div></article>'; }).join('') + '</div>' +
     '<h2 class="section-title hrow-second">新着</h2>' +
     gridHtml(sorted, false, 'new')
   );
@@ -698,8 +700,9 @@ function renderCreator(id) {
       : '';
     setView(
       '<a class="back-link pressable" href="#/creators">‹ クリエイター一覧へ</a>' +
-      '<div class="creator-head">' +
-        '<img class="creator-avatar" src="' + esc(c.avatar) + '" alt="' + esc(c.name) + '">' +
+      (topVid ? '<div style="height:140px;border-radius:14px;overflow:hidden;margin-bottom:-46px"><img src="' + esc(topVid.thumb) + '" alt="" style="width:100%;height:100%;object-fit:cover;filter:brightness(.75)"></div>' : '') +
+      '<div class="creator-head" style="position:relative;padding-left:8px">' +
+        '<img class="creator-avatar" src="' + esc(c.avatar) + '" alt="' + esc(c.name) + '" style="border:3px solid #111;border-radius:50%">' +
         '<div><h1 class="page-title blur-in" style="margin:0">' + esc(c.name) + momentumLabel(mom) + '</h1>' +
         '<div class="creator-handle">' + esc(c.handle) + '</div>' + tags + '</div>' +
       '</div>' +
