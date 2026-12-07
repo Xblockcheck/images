@@ -1463,7 +1463,7 @@ document.addEventListener('click', e => {
   if (fp && fp.dataset.fanzaPlay) { fp.innerHTML = '<iframe src="' + fp.dataset.fanzaPlay + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url"></iframe>'; return; }
   const fmBtn = e.target.closest('[data-fanza-movie]');
   if (fmBtn) { const box = fmBtn.nextElementSibling; box.innerHTML = box.innerHTML ? '' : '<iframe src="' + fmBtn.dataset.fanzaMovie + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url" loading="lazy"></iframe>'; }
-  if (e.target.closest('#detail-fanza a') || e.target.closest('[data-fanza-grid]')) { if (typeof trackHit === 'function') trackHit('fanzaclick', currentDetailId || ''); }
+  if (e.target.closest('#detail-fanza a') || e.target.closest('[data-fanza-grid]')) { if (typeof trackHit === 'function') trackHit('fanzaclick', (e.target.closest('[data-fanza-open]')||{}).dataset?.fanzaOpen || currentDetailId || ''); }
   const pushBtn = e.target.closest('[data-push-toggle]');
   if (pushBtn) {
     pushBtn.disabled = true;
