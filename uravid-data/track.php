@@ -1,0 +1,41 @@
+<?php
+// uravid first-party analytics beacon receiver (no external service, no raw IPs stored)
+$raw = file_get_contents('php://input');
+$d = json_decode($raw, true);
+if (!$d || !isset($d['t'])) { http_response_code(400); exit; }
+if (isset($_COOKIE['uravid_admin'])) { http_response_code(204); exit; }
+$t = preg_replace('/[^a-z]/', '', (string)$d['t']);
+if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog', 'search', 'lpv', 'want', 'fanzaclick', 'reel'), true)) { http_response_code(400); exit; }
+$q = 0;
+if ($t === 'prog' && isset($d['q'])) {
+    $qi = (int)$d['q'];
+    if (in_array($qi, array(25, 50, 75, 90), true)) $q = $qi;
+}
+$p = isset($d['p']) ? substr(preg_replace('/[^\x20-\x7E]/', '', (string)$d['p']), 0, 120) : '';
+$v = isset($d['v']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['v']), 0, 40) : '';
+$ref = '';
+if (!empty($d['r'])) {
+    $h = parse_url((string)$d['r'], PHP_URL_HOST);
+    if ($h) $ref = substr($h, 0, 80);
+}
+$ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+$ua = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
+$day = gmdate('Y-m-d', time() + 9 * 3600); // JST
+$uid = substr(hash('sha256', $ip . '|' . $ua . '|' . $day . '|uravid-salt'), 0, 16);
+$logDir = dirname(__DIR__) . '/uravid_logs';
+if (!is_dir($logDir)) { @mkdir($logDir, 0700, true); }
+$file = $logDir . '/hits-' . $day . '.log';
+$sq = ''; $sn = -1;
+if ($t === 'search') {
+    $sq = isset($d['s']) ? mb_substr(preg_replace('/[\x00-\x1F\x7F]/', '', (string)$d['s']), 0, 60) : '';
+    $sn = isset($d['n']) ? max(0, min(9999, (int)$d['n'])) : -1;
+}
+$us = ''; $um = ''; $uc = '';
+if ($t === 'lpv') {
+    $us = isset($d['us']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['us']), 0, 40) : '';
+    $um = isset($d['um']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['um']), 0, 40) : '';
+    $uc = isset($d['uc']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['uc']), 0, 60) : '';
+}
+$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'r' => $ref, 'u' => $uid, 'q' => $q, 's' => $sq, 'n' => $sn, 'us' => $us, 'um' => $um, 'uc' => $uc)) . "\n";
+@file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
+http_response_code(204);
