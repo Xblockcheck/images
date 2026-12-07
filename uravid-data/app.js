@@ -406,7 +406,7 @@ function gridCardsHtml(videos, withRank, variant, offset) {
   let html = '';
   videos.forEach((v, i) => {
     html += videoCard(v, withRank ? offset + i + 1 : null, variant);
-    if (mix && (offset + i + 1) % 8 === 0) html += fanzaGridCard();
+    if (mix && (offset + i + 1) % 4 === 0) html += fanzaGridCard();
   });
   return html;
 }
