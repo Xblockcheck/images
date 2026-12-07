@@ -390,7 +390,7 @@ function fanzaGridCard() {
   if (!fanzaCache || !fanzaCache.length) return '';
   const it = fanzaCache[fanzaGridIdx++ % fanzaCache.length];
   const samples = (it.samples || []).slice(0, 4).map(u =>
-    '<img loading="lazy" src="' + esc(u) + '" alt="" style="width:23%;aspect-ratio:16/9;object-fit:cover;border-radius:4px">').join('');
+    '<img loading="lazy" referrerpolicy="unsafe-url" src="' + esc(u) + '" alt="" style="width:23%;aspect-ratio:16/9;object-fit:cover;border-radius:4px">').join('');
   return '<article class="card card-plain">' +
     '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored" data-fanza-grid="1" style="color:inherit;text-decoration:none">' +
     '<div class="card-thumb-wrap"><img class="card-thumb" loading="lazy" src="' + esc(it.image) + '" alt="">' +
@@ -1322,7 +1322,7 @@ async function renderFanza(v) {
   $('#detail-fanza').innerHTML = picks.map(it =>
     '<div class="mini-card">' +
     '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored">' +
-    '<img loading="lazy" src="' + esc(it.image) + '" alt="">' +
+    '<img loading="lazy" referrerpolicy="unsafe-url" src="' + esc(it.image) + '" alt="">' +
     '<span class="mini-title">' + esc(it.title) + '</span>' +
     (it.price ? '<span class="mini-meta">¥' + Number(it.price).toLocaleString() + '</span>' : '') + '</a>' +
     ((it.samples && it.samples.length) ? '<div style="display:flex;gap:4px;overflow-x:auto;margin-top:4px">' + it.samples.map(u => '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored"><img loading="lazy" src="' + esc(u) + '" alt="" style="width:72px;height:auto;border-radius:4px"></a>').join('') + '</div>' : '') +
@@ -1583,7 +1583,7 @@ function reelFanzaSlide(it) {
     '<p class="reel-pr">PR：FANZAおすすめ作品（サンプル動画）</p>' +
     (it.movie ? '<iframe src="' + esc(it.movie) + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen loading="lazy"></iframe>' : '<img src="' + esc(it.image) + '" alt="" style="width:100%">') +
     '<p class="reel-title">' + esc(it.title) + '</p>' +
-    ((it.samples && it.samples.length) ? '<div style="display:flex;gap:4px;overflow-x:auto">' + it.samples.map(u => '<img loading="lazy" src="' + esc(u) + '" alt="" style="width:72px;height:auto;border-radius:4px">').join('') + '</div>' : '') +
+    ((it.samples && it.samples.length) ? '<div style="display:flex;gap:4px;overflow-x:auto">' + it.samples.map(u => '<img loading="lazy" referrerpolicy="unsafe-url" src="' + esc(u) + '" alt="" style="width:72px;height:auto;border-radius:4px">').join('') + '</div>' : '') +
     '<a class="btn btn-primary reel-watch" href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored">FANZAで見る' + (it.price ? '（¥' + Number(it.price).toLocaleString() + '）' : '') + '</a>' +
     '</div></section>';
 }
