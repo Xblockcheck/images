@@ -41,7 +41,7 @@ if (is_file($file)) {
             if (!empty($e['v']) && !empty($e['u'])) $clickU[$e['v']][$e['u']]=1; if (!empty($e['v'])) $clicksBy[$e['v']] = (isset($clicksBy[$e['v']]) ? $clicksBy[$e['v']] : 0) + 1;
         } elseif ($e['t'] === 'fanzaclick') {
             $out['fanza_clicks']++;
-            if (!empty($e['v']) && !empty($e['u'])) $fanzaU[$e['v']][$e['u']]=1; if (!empty($e['v'])) $fanzaBy[$e['v']] = (isset($fanzaBy[$e['v']]) ? $fanzaBy[$e['v']] : 0) + 1;
+            if (!empty($e['v']) && !empty($e['u'])) $fanzaU[$e['v']][$e['u']]=1; $fk = !empty($e['fp']) ? $e['fp'] : (!empty($e['v']) ? $e['v'] : ''); if ($fk !== '') $fanzaBy[$fk] = (isset($fanzaBy[$fk]) ? $fanzaBy[$fk] : 0) + 1;
         } elseif ($e['t'] === 'reel') {
             $out['reel_opens']++;
         } elseif ($e['t'] === 'ageshow') {
@@ -109,7 +109,7 @@ if (is_file($file)) {
     foreach ($clicksBy as $id => $cnt) { $tc[] = array('id' => $id, 'count' => $cnt); if (count($tc) >= 10) break; }
     $out['top_clicked'] = $tc;
     arsort($fanzaBy); $out['fanza_by'] = array_slice($fanzaBy, 0, 20, true);
-    $ctr=array(); foreach($viewU as $vid=>$us){$vu=count($us);$cu=isset($clickU[$vid])?count($clickU[$vid]):0;$fu=isset($fanzaU[$vid])?count($fanzaU[$vid]):0;$ctr[] = array('id'=>$vid,'viewers'=>$vu,'myfans_clicks'=>$cu,'fanza_clicks'=>$fu,'myfans_ctr'=>$vu?round($cu/$vu*100,2):0,'fanza_ctr'=>$vu?round($fu/$vu*100,2):0);} usort($ctr,function($a,$b){return $b['viewers']-$a['viewers'];}); $out['ctr_by']=array_slice($ctr,0,20);
+    $ctr=array(); foreach($viewU as $vid=>$us){$vu=count($us);$cu=isset($clickU[$vid])?count($clickU[$vid]):0;$fu=isset($fanzaU[$vid])?count($fanzaU[$vid]):0;$ctr[] = array('id'=>$vid,'viewers'=>$vu,'myfans_clicks'=>$cu,'fanza_clicks'=>$fu,'myfans_ctr'=>$vu?round($cu/$vu*100,2):0,'fanza_ctr'=>$vu?round($fu/$vu*100,2):0);} usort($ctr,function($a,$b){return $b['viewers']-$a['viewers'];}); $out['ctr_by']=array_slice($ctr,0,100);
     arsort($lpvBy);
     $tl = array();
     foreach ($lpvBy as $id => $cnt) { $tl[] = array('id' => $id, 'count' => $cnt); if (count($tl) >= 10) break; }
