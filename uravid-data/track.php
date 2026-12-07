@@ -5,7 +5,7 @@ $d = json_decode($raw, true);
 if (!$d || !isset($d['t'])) { http_response_code(400); exit; }
 if (isset($_COOKIE['uravid_admin'])) { http_response_code(204); exit; }
 $t = preg_replace('/[^a-z]/', '', (string)$d['t']);
-if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog', 'search', 'lpv', 'want', 'fanzaclick', 'reel', 'ageshow', 'agepass'), true)) { http_response_code(400); exit; }
+if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog', 'search', 'lpv', 'want', 'fanzaclick', 'reel', 'ageshow', 'agepass', 'btnview'), true)) { http_response_code(400); exit; }
 $q = 0;
 if ($t === 'prog' && isset($d['q'])) {
     $qi = (int)$d['q'];
@@ -37,11 +37,13 @@ if ($t === 'lpv') {
     $uc = isset($d['uc']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['uc']), 0, 60) : '';
 }
 $sv = ''; $fp = '';
+$dest='';
+if ($t === 'btnview') { $dest = (isset($d['d']) && $d['d']==='fanza') ? 'fanza' : 'myfans'; $sv = isset($d['sv']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['sv']), 0, 40) : ''; $fp = isset($d['fp']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['fp']), 0, 60) : ''; if ($v === '' && $sv !== '') $v = $sv; }
 if ($t === 'fanzaclick') {
     $sv = isset($d['sv']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['sv']), 0, 40) : '';
     $fp = isset($d['fp']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['fp']), 0, 60) : '';
     if ($v === '' && $sv !== '') $v = $sv;
 }
-$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'sv' => $sv, 'fp' => $fp, 'r' => $ref, 'u' => $uid, 'q' => $q, 's' => $sq, 'n' => $sn, 'us' => $us, 'um' => $um, 'uc' => $uc)) . "\n";
+$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'sv' => $sv, 'fp' => $fp, 'r' => $ref, 'u' => $uid, 'q' => $q, 's' => $sq, 'n' => $sn, 'us' => $us, 'um' => $um, 'uc' => $uc, 'd' => $dest)) . "\n";
 @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
 http_response_code(204);
