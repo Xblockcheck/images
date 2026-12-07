@@ -568,7 +568,7 @@ function renderHome() {
     top3Html +
     todayHtml +
     '<h2 class="section-title hrow-second">新着フィード</h2>' +
-    '<div>' + sorted.slice(0, 10).map(v => { const cc = creatorById(v.creatorId) || {}; return '<article class="card card-plain" data-video-id="' + esc(v.id) + '" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;padding:8px"><img class="avatar-sm" src="' + esc(cc.avatar || '') + '" alt=""><b>' + esc(cc.name || '') + '</b><span class="small">' + fmtRelative(v.postedAt) + '</span></div><div class="card-thumb-wrap"><img class="card-thumb" loading="lazy" src="' + esc(v.thumb) + '" alt=""></div><div class="card-body"><h3 class="card-title">' + esc(v.title) + '</h3><div class="card-stats-line"><span class="csl-views">' + fmtViews(v.views) + '回再生</span></div></div></article>'; }).join('') + '</div>' +
+    '<div>' + sorted.slice(0, 6).map(v => { const cc = creatorById(v.creatorId) || {}; return '<article class="card card-plain" data-video-id="' + esc(v.id) + '" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;padding:8px"><img class="avatar-sm" src="' + esc(cc.avatar || '') + '" alt=""><b>' + esc(cc.name || '') + '</b><span class="small">' + fmtRelative(v.postedAt) + '</span></div><div class="card-thumb-wrap" style="max-height:180px;overflow:hidden"><img class="card-thumb" loading="lazy" src="' + esc(v.thumb) + '" alt=""></div><div class="card-body"><h3 class="card-title">' + esc(v.title) + '</h3><div class="card-stats-line"><span class="csl-views">' + fmtViews(v.views) + '回再生</span></div></div></article>'; }).join('') + '</div>' +
     '<h2 class="section-title hrow-second">新着</h2>' +
     gridHtml(sorted, false, 'new')
   );
