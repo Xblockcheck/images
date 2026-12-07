@@ -1964,6 +1964,16 @@ try {
   if (aqs.get('admin') === 'off') { document.cookie = 'uravid_admin=; max-age=0; path=/'; localStorage.removeItem('uravid_admin'); }
   URAVID_ADMIN = localStorage.getItem('uravid_admin') === '1';
 } catch (e) {}
+var uvSrc=null;
+try{
+  uvSrc=JSON.parse(sessionStorage.getItem('uv_src')||'null');
+  if(!uvSrc){
+    var sp=new URLSearchParams(location.search);
+    var rf=''; try{var rh=new URL(document.referrer).hostname; rf=rh.indexOf('google')!==-1?'google':(rh==='t.co'||rh.indexOf('x.com')!==-1?'x':(rh.indexOf('bsky')!==-1?'bluesky':rh));}catch(e){}
+    uvSrc={us:sp.get('utm_source')||'',um:sp.get('utm_medium')||'',uc:sp.get('utm_campaign')||'',rf:rf};
+    sessionStorage.setItem('uv_src',JSON.stringify(uvSrc));
+  }
+}catch(e){uvSrc={us:'',um:'',uc:'',rf:''};}
 function trackHit(t, v, q, extra) {
   try {
     if (URAVID_ADMIN) return;
@@ -1976,6 +1986,7 @@ function trackHit(t, v, q, extra) {
       q: q || 0,
       r: (t === 'pv' && isFirst) ? (document.referrer || '') : ''
     });
+    if ((t==='click'||t==='fanzaclick') && uvSrc) { extra = extra||{}; extra.us=uvSrc.us; extra.um=uvSrc.um; extra.uc=uvSrc.uc; extra.rf=uvSrc.rf; }
     if (extra) { var pl = JSON.parse(payload); for (var k in extra) pl[k] = extra[k]; payload = JSON.stringify(pl); }
     var url = '/track.php';
     if (navigator.sendBeacon) {
