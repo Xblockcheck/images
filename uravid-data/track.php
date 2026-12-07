@@ -31,12 +31,13 @@ if ($t === 'search') {
     $sn = isset($d['n']) ? max(0, min(9999, (int)$d['n'])) : -1;
 }
 $us = ''; $um = ''; $uc = '';
-if ($t === 'lpv') {
+if ($t === 'lpv' || $t === 'click' || $t === 'fanzaclick') {
     $us = isset($d['us']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['us']), 0, 40) : '';
     $um = isset($d['um']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['um']), 0, 40) : '';
     $uc = isset($d['uc']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['uc']), 0, 60) : '';
 }
 $sv = ''; $fp = '';
+$rf=''; if ($t==='click'||$t==='fanzaclick') $rf=isset($d['rf'])?substr(preg_replace('/[^A-Za-z0-9_\-\.]/','',(string)$d['rf']),0,60):'';
 $dest='';
 if ($t === 'btnview') { $dest = (isset($d['d']) && $d['d']==='fanza') ? 'fanza' : 'myfans'; $sv = isset($d['sv']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['sv']), 0, 40) : ''; $fp = isset($d['fp']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['fp']), 0, 60) : ''; if ($v === '' && $sv !== '') $v = $sv; }
 if ($t === 'fanzaclick') {
@@ -44,6 +45,6 @@ if ($t === 'fanzaclick') {
     $fp = isset($d['fp']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$d['fp']), 0, 60) : '';
     if ($v === '' && $sv !== '') $v = $sv;
 }
-$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'sv' => $sv, 'fp' => $fp, 'r' => $ref, 'u' => $uid, 'q' => $q, 's' => $sq, 'n' => $sn, 'us' => $us, 'um' => $um, 'uc' => $uc, 'd' => $dest)) . "\n";
+$line = json_encode(array('ts' => time(), 't' => $t, 'p' => $p, 'v' => $v, 'sv' => $sv, 'fp' => $fp, 'r' => $ref, 'u' => $uid, 'q' => $q, 's' => $sq, 'n' => $sn, 'us' => $us, 'um' => $um, 'uc' => $uc, 'd' => $dest, 'rf' => $rf)) . "\n";
 @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
 http_response_code(204);
