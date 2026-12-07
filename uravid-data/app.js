@@ -391,15 +391,14 @@ function fanzaGridCard() {
   const it = fanzaCache[fanzaGridIdx++ % fanzaCache.length];
   const samples = (it.samples || []).slice(0, 4).map(u =>
     '<img loading="lazy" referrerpolicy="unsafe-url" src="' + esc('fimg.php?u=' + encodeURIComponent(u)) + '" alt="" style="width:23%;aspect-ratio:16/9;object-fit:cover;border-radius:4px">').join('');
-  return '<article class="card card-plain">' +
-    '<div class="card-thumb-wrap" data-fanza-play="' + esc(it.movie || '') + '" style="cursor:pointer"><img class="card-thumb" loading="lazy" src="' + esc('fimg.php?u=' + encodeURIComponent(it.image)) + '" alt="">' +
+  return '<article class="card card-plain" data-fanza-open="' + esc(it.id) + '">' +
+    '<div class="card-thumb-wrap" style="cursor:pointer"><img class="card-thumb" loading="lazy" src="' + esc('fimg.php?u=' + encodeURIComponent(it.image)) + '" alt="">' +
     '<span class="duration-badge">PR</span></div>' +
-    '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored" data-fanza-grid="1" style="color:inherit;text-decoration:none">' +
     '<div class="card-body"><h3 class="card-title">' + esc(it.title) + '</h3>' +
     (samples ? '<div style="display:flex;gap:2%;margin:4px 0">' + samples + '</div>' : '') +
     ((it.genres && it.genres.length) ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">' + it.genres.slice(0,4).map(g => '<span style="font-size:11px;border:1px solid #555;border-radius:999px;padding:1px 7px">' + esc(g) + '</span>').join('') + '</div>' : '') +
-    '<div class="card-stats-line"><span class="csl-views">FANZAで続きを見る</span></div>' +
-    '</div></a>' +
+    '<div class="card-stats-line"><span class="csl-views">FANZA</span></div>' +
+    '</div>' +
 
     '</article>';
 }
@@ -1444,6 +1443,22 @@ $('#detail-share').addEventListener('click', () => {
 });
 
 document.addEventListener('click', e => {
+  const fo = e.target.closest('[data-fanza-open]');
+  if (fo) { const it = (fanzaCache || []).find(x => String(x.id) === fo.dataset.fanzaOpen); if (it) {
+    let ov = document.getElementById('fanza-sheet'); if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'fanza-sheet';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:flex-end';
+    ov.innerHTML = '<div style="background:#14141c;width:100%;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:14px">' +
+      '<div style="text-align:right"><button type="button" id="fanza-close" style="background:none;border:0;color:#fff;font-size:22px">×</button></div>' +
+      (it.movie ? '<iframe src="' + it.movie + '" style="width:100%;aspect-ratio:560/360;border:0;border-radius:12px" allowfullscreen></iframe>' : '<img src="fimg.php?u=' + encodeURIComponent(it.image) + '" style="width:100%;border-radius:12px">') +
+      '<h2 style="margin:12px 0">' + esc(it.title) + '</h2>' +
+      '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored" data-fanza-grid="1" style="display:block;text-align:center;padding:16px;border-radius:999px;background:linear-gradient(90deg,#ff2e63,#c026d3);color:#fff;font-weight:bold;text-decoration:none">FANZAで続きを見る</a>' +
+      '<p style="color:#999;text-align:center">PR：外部サイト FANZA の販売ページへ移動します</p>' +
+      ((it.samples && it.samples.length) ? '<div style="display:flex;gap:6px;overflow-x:auto">' + it.samples.map(u => '<img loading="lazy" src="fimg.php?u=' + encodeURIComponent(u) + '" style="width:120px;border-radius:8px">').join('') + '</div>' : '') +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.id === 'fanza-close') ov.remove(); });
+  } return; }
   const fp = e.target.closest('[data-fanza-play]');
   if (fp && fp.dataset.fanzaPlay) { fp.innerHTML = '<iframe src="' + fp.dataset.fanzaPlay + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen></iframe>'; return; }
   const fmBtn = e.target.closest('[data-fanza-movie]');
