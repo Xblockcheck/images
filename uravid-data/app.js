@@ -2024,3 +2024,34 @@ document.addEventListener('timeupdate', function (e) {
     }
   }
 }, true);
+
+/* 送客ボタン表示計測: 50%以上が1秒以上表示でbtnviewを同一ページ内1回だけ送信 */
+(function(){
+  if (!('IntersectionObserver' in window)) return;
+  var sent = {}, timers = new WeakMap();
+  function keyOf(el){
+    if (el.id === 'detail-watch') return el.dataset.vid ? 'm|'+el.dataset.vid : '';
+    if (el.classList && el.classList.contains('mini-card')) return 'f|'+(el.dataset.sourceVideoId||'')+'|'+(el.dataset.fanzaProductId||'');
+    if (el.dataset && el.dataset.fanzaOpen) return 'g|'+el.dataset.fanzaOpen;
+    return '';
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      var el = en.target, k = keyOf(el);
+      if (!k || sent[k]) return;
+      if (en.intersectionRatio >= 0.5) {
+        if (!timers.has(el)) timers.set(el, setTimeout(function(){
+          if (sent[k]) return; sent[k]=1;
+          if (el.id === 'detail-watch') trackHit('btnview', el.dataset.vid, 0, {d:'myfans'});
+          else if (el.classList.contains('mini-card')) trackHit('btnview', el.dataset.sourceVideoId||'', 0, {d:'fanza', sv:el.dataset.sourceVideoId||'', fp:el.dataset.fanzaProductId||''});
+          else trackHit('btnview', '', 0, {d:'fanza', sv:'', fp:el.dataset.fanzaOpen});
+        }, 1000));
+      } else if (timers.has(el)) { clearTimeout(timers.get(el)); timers.delete(el); }
+    });
+  }, {threshold:[0.5]});
+  function scan(){
+    document.querySelectorAll('#detail-watch, #detail-fanza .mini-card, [data-fanza-open]').forEach(function(el){ if(!el.dataset.btnObs){ el.dataset.btnObs='1'; io.observe(el);} });
+  }
+  scan();
+  new MutationObserver(scan).observe(document.body, {childList:true, subtree:true});
+})();
