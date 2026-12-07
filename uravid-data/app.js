@@ -1333,6 +1333,7 @@ async function renderFanza(v) {
 }
 
 function openDetail(id, thumbEl) {
+  if (typeof trackHit === 'function') trackHit('pv');
   const hadPreview = previews.size > 0;
   stopPreview();
   const v = state.videos.find(x => x.id === id);
