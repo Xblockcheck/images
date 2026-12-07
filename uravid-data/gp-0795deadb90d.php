@@ -26,7 +26,7 @@ function rankList($list, $cmap) {
 }
 function rankPage($title, $desc, $body, $css, $path) {
   $nav = '<p class="meta"><a href="/ranking/weekly.html">週間ランキング</a> ／ <a href="/ranking/monthly.html">月間ランキング</a> ／ <a href="/ranking/rising.html">急上昇</a> ／ <a href="/ranking/saved.html">保存ランキング</a> ／ <a href="/ranking/new.html">新人クリエイター特集</a></p>';
-  return '<!DOCTYPE html><html lang="ja"><head><script>try{if(!sessionStorage.getItem(\'uv_src\')){var sp=new URLSearchParams(location.search);if(sp.get(\'utm_source\')||sp.get(\'utm_medium\')||sp.get(\'utm_campaign\')){sessionStorage.setItem(\'uv_src\',JSON.stringify({us:sp.get(\'utm_source\')||'',um:sp.get(\'utm_medium\')||'',uc:sp.get(\'utm_campaign\')||'',rf:''}));}}}catch(e){}</script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
+  return '<!DOCTYPE html><html lang="ja"><head><script>try{if(!sessionStorage.getItem(\'uv_src\')){var sp=new URLSearchParams(location.search);if(sp.get(\'utm_source\')||sp.get(\'utm_medium\')||sp.get(\'utm_campaign\')){sessionStorage.setItem(\'uv_src\',JSON.stringify({us:sp.get(\'utm_source\')||\'\',um:sp.get(\'utm_medium\')||\'\',uc:sp.get(\'utm_campaign\')||\'\',rf:\'\'}));}}}catch(e){}</script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($title) . '</title>'
     . '<meta name="description" content="' . e($desc) . '">'
