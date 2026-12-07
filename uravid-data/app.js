@@ -1454,7 +1454,7 @@ document.addEventListener('click', e => {
       ((it.genres && it.genres.length) ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' + it.genres.map(g => '<span style="border:1px solid #555;border-radius:999px;padding:3px 10px;font-size:12px">' + esc(g) + '</span>').join('') + '</div>' : '') +
       '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored" data-fanza-grid="1" style="display:block;text-align:center;padding:16px;border-radius:999px;background:linear-gradient(90deg,#ff2e63,#c026d3);color:#fff;font-weight:bold;text-decoration:none">FANZAで続きを見る</a>' +
       '<p style="color:#999;text-align:center">PR：外部サイト FANZA の販売ページへ移動します</p>' +
-      ((it.samples && it.samples.length) ? '<div style="display:flex;gap:6px;overflow-x:auto">' + it.samples.map(u => '<img loading="lazy" src="fimg.php?u=' + encodeURIComponent(u) + '" style="width:120px;border-radius:8px">').join('') + '</div>' : '') +
+      ((it.samples && it.samples.length) ? '<div style="display:flex;gap:6px;overflow-x:auto">' + it.samples.map(u => '<img loading="lazy" src="fimg.php?u=' + encodeURIComponent(u) + '" style="width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:0 0 auto">').join('') + '</div>' : '') +
       '</div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.id === 'fanza-close') ov.remove(); });
