@@ -618,6 +618,10 @@ details summary{cursor:pointer;color:#a1a1aa;font-size:13px;margin-top:8px}
 .opsbar .ng{color:#f43f5e;font-weight:700}
 .opsbar .warn{color:#f59e0b;font-weight:700}
 .opswarnrow{border-top:1px solid #27272a;padding:7px 0 2px;margin-top:6px;color:#f4f4f5;font-size:13px}
+.ctrtable{table-layout:fixed;width:100%}
+.ctrtable th,.ctrtable td{padding:5px 3px;white-space:nowrap;overflow:hidden}
+.ctrtable .num{width:17%}
+.ctrtable th:last-child,.ctrtable td:last-child{width:52px;min-width:52px;text-align:center}
 .dmmbanner{border:1px solid #065f46;background:#052e22;color:#a7f3d0;border-radius:10px;padding:10px 12px;margin:10px 0 2px;font-size:14px}
 </style></head><body>
 <header>
@@ -699,12 +703,12 @@ $opsStale = !$opsUpdatedTs || (time() - $opsUpdatedTs) > 3 * 3600;
 </div>
 
 <h2>動画別CTR Top20（日次ユニーク合計）</h2>
-<table><tr><th>動画</th><th class="num">閲覧者</th><th class="num">myfans CTR</th><th class="num">FANZA CTR</th><th>信頼度</th></tr>
+<table class="ctrtable"><tr><th>動画</th><th class="num">閲覧者</th><th class="num">myfans CTR</th><th class="num">FANZA CTR</th><th>信頼度</th></tr>
 <?php foreach (($t['ctr_by'] ?? array()) as $r) { $rel = ($r['viewers'] < 30 || ($r['myfans_clicks'] + $r['fanza_clicks']) < 3) ? '参考' : ($r['viewers'] < 100 ? '中' : '高'); echo '<tr><td>' . he($r['id']) . '</td><td class="num">' . $r['viewers'] . '</td><td class="num">' . $r['myfans_ctr'] . '%</td><td class="num">' . $r['fanza_ctr'] . '%</td><td>' . $rel . '</td></tr>'; } ?>
 </table>
 <?php foreach (array(array('7日間', $week), array('28日間', $month)) as $pair) { ?>
 <h2>動画別CTR Top20（<?php echo $pair[0]; ?>・日次ユニーク合計）</h2>
-<table><tr><th>動画</th><th class="num">閲覧者</th><th class="num">myfans CTR</th><th class="num">FANZA CTR</th><th class="num">合計CTR</th><th>信頼度</th></tr>
+<table class="ctrtable"><tr><th>動画</th><th class="num">閲覧者</th><th class="num">myfans CTR</th><th class="num">FANZA CTR</th><th class="num">合計CTR</th><th>信頼度</th></tr>
 <?php foreach ($pair[1]['ctr_by'] as $r) { $rel = ($r['viewers'] < 30 || $r['total_clicks'] < 3) ? '参考' : ($r['viewers'] < 100 ? '中' : '高'); echo '<tr><td>' . he($r['id']) . '</td><td class="num">' . $r['viewers'] . '</td><td class="num">' . $r['myfans_ctr'] . '%</td><td class="num">' . $r['fanza_ctr'] . '%</td><td class="num">' . $r['total_ctr'] . '%</td><td>' . $rel . '</td></tr>'; } ?>
 </table>
 <?php } ?>
