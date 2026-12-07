@@ -151,6 +151,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['api']) && $authed) {
         }
         echo json_encode(array('ok' => false)); exit;
     }
+    if ($_POST['api'] === 'job_ack') {
+        $jid = preg_replace('/[^a-z0-9_-]/i', '', (string)$_POST['id']);
+        if (!isset($ad['job_ack'])) $ad['job_ack'] = array();
+        $ad['job_ack'][$jid] = (string)$_POST['run'];
+        jsave($DATA_FILE, $ad);
+        echo json_encode(array('ok' => true)); exit;
+    }
     if ($_POST['api'] === 'standby') {
         if ((string)$_POST['mode'] === 'on') $ad['panel_standby_until'] = time() + 1800;
         else $ad['panel_standby_until'] = 0;
@@ -586,10 +593,12 @@ details summary{cursor:pointer;color:#a1a1aa;font-size:13px;margin-top:8px}
 <?php
 // ---- ops status bar (u166) ----
 $jobAlerts = array();
+$jobAck = isset($ad['job_ack']) && is_array($ad['job_ack']) ? $ad['job_ack'] : array();
 foreach ($opsJobs as $j) {
     $ageH = !empty($j['last_run']) ? (time() - strtotime((string)$j['last_run'])) / 3600 : 9999;
     $late = $ageH > (float)(isset($j['cadence_h']) ? $j['cadence_h'] : 26) * 1.6;
-    if (empty($j['ok']) || $late) $jobAlerts[] = array('job' => $j, 'late' => $late && !empty($j['ok']));
+    $acked = isset($jobAck[$j['id']]) && $jobAck[$j['id']] === (string)(isset($j['last_run']) ? $j['last_run'] : '');
+    if ((empty($j['ok']) || $late) && !$acked) $jobAlerts[] = array('job' => $j, 'late' => $late && !empty($j['ok']));
 }
 $cred = isset($ops['credits']) && is_array($ops['credits']) ? $ops['credits'] : null;
 $credDays = $cred && isset($cred['days']) ? (float)$cred['days'] : null;
@@ -605,7 +614,7 @@ $opsStale = !$opsUpdatedTs || (time() - $opsUpdatedTs) > 3 * 3600;
 <?php if ($cred) { ?><span class="chip">API残量 <b>約<?php echo $credDays !== null ? (int)round($credDays) : '-'; ?>日</b><?php if ($credDays !== null && $credDays < 7) echo ' <span class="ng">補充が必要</span>'; elseif ($credDays !== null && $credDays < 14) echo ' <span class="warn">残りわずか</span>'; ?></span><?php } ?>
 <span class="chip">状態の最終更新 <?php echo $opsUpdatedTs ? he(gmdate('m/d H:i', $opsUpdatedTs + 9 * 3600)) : '-'; ?><?php if ($opsStale && $opsJobs) echo ' <span class="warn">更新が止まっています</span>'; ?></span>
 <?php foreach ($jobAlerts as $ja) { $j = $ja['job']; $rid = isset($j['retry_id']) && $j['retry_id'] ? $j['retry_id'] : $j['id']; $rq = isset($reqMap['retry:' . $rid]) ? $reqMap['retry:' . $rid] : null; $rqOn = $rq && ($rq['status'] === 'pending' || $rq['status'] === 'doing'); ?>
-<div class="opswarnrow"><?php echo he($j['label']); ?>が<?php echo $ja['late'] ? '予定より遅れています' : '失敗しています'; ?><?php if (!empty($j['detail'])) echo '（' . he($j['detail']) . '）'; ?> <?php if ($rqOn) echo '<span class="reqdone">再試行を依頼済み</span>'; else echo actform('request', array('type' => 'retry', 'target' => $rid), $tab, '再試行を頼む', 'btn'); ?></div>
+<div class="opswarnrow"><?php echo he($j['label']); ?>が<?php echo $ja['late'] ? '予定より遅れています' : '失敗しています'; ?><?php if (!empty($j['detail'])) echo '（' . he($j['detail']) . '）'; ?> <?php if ($rqOn) echo '<span class="reqdone">再試行を依頼済み</span>'; else echo actform('request', array('type' => 'retry', 'target' => $rid), $tab, '再試行を頼む', 'btn'); ?> <?php echo actform('job_ack', array('id' => $j['id'], 'run' => isset($j['last_run']) ? $j['last_run'] : ''), $tab, '対処済みにする', 'btn'); ?></div>
 <?php } ?>
 <?php if ($credDays !== null && $credDays < 7) { ?><div class="opswarnrow">twitterapi.io の残量が約<?php echo (int)round($credDays); ?>日分です。補充は twitterapi.io の支払いページから行ってください</div><?php } ?>
 </div>
