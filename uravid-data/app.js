@@ -396,7 +396,6 @@ function fanzaGridCard() {
     '<span class="duration-badge">PR</span></div>' +
     '<div class="card-body"><h3 class="card-title">' + esc(it.title) + '</h3>' +
     (samples ? '<div style="display:flex;gap:2%;margin:4px 0">' + samples + '</div>' : '') +
-    ((it.genres && it.genres.length) ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">' + it.genres.slice(0,4).map(g => '<span style="font-size:11px;border:1px solid #555;border-radius:999px;padding:1px 7px">' + esc(g) + '</span>').join('') + '</div>' : '') +
     '<div class="card-stats-line"><span class="csl-views">FANZA</span></div>' +
     '</div>' +
 
@@ -1452,6 +1451,7 @@ document.addEventListener('click', e => {
       '<div style="text-align:right"><button type="button" id="fanza-close" style="background:none;border:0;color:#fff;font-size:22px">×</button></div>' +
       (it.movie ? '<iframe src="' + it.movie + '" style="width:100%;aspect-ratio:560/360;border:0;border-radius:12px" allowfullscreen></iframe>' : '<img src="fimg.php?u=' + encodeURIComponent(it.image) + '" style="width:100%;border-radius:12px">') +
       '<h2 style="margin:12px 0">' + esc(it.title) + '</h2>' +
+      ((it.genres && it.genres.length) ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' + it.genres.map(g => '<span style="border:1px solid #555;border-radius:999px;padding:3px 10px;font-size:12px">' + esc(g) + '</span>').join('') + '</div>' : '') +
       '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored" data-fanza-grid="1" style="display:block;text-align:center;padding:16px;border-radius:999px;background:linear-gradient(90deg,#ff2e63,#c026d3);color:#fff;font-weight:bold;text-decoration:none">FANZAで続きを見る</a>' +
       '<p style="color:#999;text-align:center">PR：外部サイト FANZA の販売ページへ移動します</p>' +
       ((it.samples && it.samples.length) ? '<div style="display:flex;gap:6px;overflow-x:auto">' + it.samples.map(u => '<img loading="lazy" src="fimg.php?u=' + encodeURIComponent(u) + '" style="width:120px;border-radius:8px">').join('') + '</div>' : '') +
