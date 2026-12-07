@@ -5,7 +5,7 @@ $d = json_decode($raw, true);
 if (!$d || !isset($d['t'])) { http_response_code(400); exit; }
 if (isset($_COOKIE['uravid_admin'])) { http_response_code(204); exit; }
 $t = preg_replace('/[^a-z]/', '', (string)$d['t']);
-if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog', 'search', 'lpv', 'want'), true)) { http_response_code(400); exit; }
+if (!in_array($t, array('pv', 'play', 'click', 'fav', 'prog', 'search', 'lpv', 'want', 'fanzaclick'), true)) { http_response_code(400); exit; }
 $q = 0;
 if ($t === 'prog' && isset($d['q'])) {
     $qi = (int)$d['q'];
