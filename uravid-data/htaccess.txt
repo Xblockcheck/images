@@ -17,7 +17,7 @@ Options -Indexes
   Header set Referrer-Policy "no-referrer"
   Header set Strict-Transport-Security "max-age=31536000"
   Header set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-  Header set Content-Security-Policy "default-src 'self'; img-src 'self' https://pbs.twimg.com data: blob:; media-src 'self' https://video.twimg.com https://video.bsky.app blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://video.bsky.app https://video.twimg.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  Header set Content-Security-Policy "default-src 'self'; img-src 'self' https://pbs.twimg.com data: blob:; media-src 'self' https://video.twimg.com https://video.bsky.app blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://video.bsky.app https://video.twimg.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; frame-src https://www.dmm.co.jp https://video.dmm.co.jp; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 </IfModule>
 
 # ログ・バックアップ類への直接アクセスを拒否
