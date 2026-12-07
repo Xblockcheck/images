@@ -302,10 +302,11 @@ function ctrTop($map) {
     usort($rows, function ($x, $y) { return $y['viewers'] - $x['viewers']; });
     return array_slice($rows, 0, 20);
 }
+function srcLabelD($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($um==='pin')return 'X固定';if($um==='promo'||$um==='weekly')return 'X宣伝';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky')return 'Bluesky';if($rf==='google')return 'Google';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
 function dayAgg($logDir, $day) {
     $a = array('pv' => 0, 'plays' => 0, 'clicks' => 0, 'favs' => 0, 'wants' => 0, 'lpv' => 0, 'users' => array(),
                'fanza_clicks' => 0, 'reel_opens' => 0, 'age_shows' => 0, 'age_passes' => 0,
-               'viewU' => array(), 'clickU' => array(), 'fanzaU' => array(), 'btnU' => array(), 'fbtnU' => array(), 'fclickK' => array(), 'progU' => array(), 'ctrMap' => array(), 'ctr_by' => array(),
+               'viewU' => array(), 'clickU' => array(), 'fanzaU' => array(), 'srcClick' => array(), 'btnU' => array(), 'fbtnU' => array(), 'fclickK' => array(), 'progU' => array(), 'ctrMap' => array(), 'ctr_by' => array(),
                'playsBy' => array(), 'clicksBy' => array(), 'favsBy' => array(),
                'refs' => array(), 'searches' => array(), 'zero' => array(),
                'lpvMed' => array(), 'lpvSrc' => array(), 'lpvCon' => array(),
@@ -326,12 +327,12 @@ function dayAgg($logDir, $day) {
                 if (!empty($e['v'])) $a['playsBy'][$e['v']] = (isset($a['playsBy'][$e['v']]) ? $a['playsBy'][$e['v']] : 0) + 1;
                 break;
             case 'click':
-                $a['clicks']++;
+                $a['clicks']++; $sl=srcLabelD($e); if(!isset($a['srcClick'][$sl]))$a['srcClick'][$sl]=array('myfans'=>0,'fanza'=>0); $a['srcClick'][$sl]['myfans']++;
                 if (!empty($e['v'])) $a['clicksBy'][$e['v']] = (isset($a['clicksBy'][$e['v']]) ? $a['clicksBy'][$e['v']] : 0) + 1;
                 if (!empty($e['v']) && !empty($e['u'])) $a['clickU'][$e['v']][$e['u']] = 1;
                 break;
             case 'fanzaclick':
-                $a['fanza_clicks']++;
+                $a['fanza_clicks']++; $sl=srcLabelD($e); if(!isset($a['srcClick'][$sl]))$a['srcClick'][$sl]=array('myfans'=>0,'fanza'=>0); $a['srcClick'][$sl]['fanza']++;
                 if (!empty($e['v']) && !empty($e['u'])) $a['fanzaU'][$e['v']][$e['u']] = 1; if (!empty($e['u'])) $a['fclickK'][(isset($e['sv'])?$e['sv']:'').'|'.(isset($e['fp'])?$e['fp']:'')][$e['u']]=1;
                 break;
             case 'reel': $a['reel_opens']++; break;
