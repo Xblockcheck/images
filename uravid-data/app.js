@@ -1449,7 +1449,7 @@ document.addEventListener('click', e => {
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:flex-end';
     ov.innerHTML = '<div style="background:#14141c;width:100%;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:14px">' +
       '<div style="text-align:right"><button type="button" id="fanza-close" style="background:none;border:0;color:#fff;font-size:22px">×</button></div>' +
-      (it.movie ? '<iframe src="' + it.movie + '" style="width:100%;aspect-ratio:560/360;border:0;border-radius:12px" allowfullscreen allow="autoplay; fullscreen" referrerpolicy="unsafe-url"></iframe>' : '<img src="fimg.php?u=' + encodeURIComponent(it.image) + '" style="width:100%;border-radius:12px">') +
+      (it.movie ? '<iframe src="' + it.movie + '" style="width:100%;aspect-ratio:560/360;border:0;border-radius:12px" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url"></iframe>' : '<img src="fimg.php?u=' + encodeURIComponent(it.image) + '" style="width:100%;border-radius:12px">') +
       '<h2 style="margin:12px 0">' + esc(it.title) + '</h2>' +
       ((it.genres && it.genres.length) ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' + it.genres.map(g => '<span style="border:1px solid #555;border-radius:999px;padding:3px 10px;font-size:12px">' + esc(g) + '</span>').join('') + '</div>' : '') +
       '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored" data-fanza-grid="1" style="display:block;text-align:center;padding:16px;border-radius:999px;background:linear-gradient(90deg,#ff2e63,#c026d3);color:#fff;font-weight:bold;text-decoration:none">FANZAで続きを見る</a>' +
@@ -1460,9 +1460,9 @@ document.addEventListener('click', e => {
     ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.id === 'fanza-close') ov.remove(); });
   } return; }
   const fp = e.target.closest('[data-fanza-play]');
-  if (fp && fp.dataset.fanzaPlay) { fp.innerHTML = '<iframe src="' + fp.dataset.fanzaPlay + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen" referrerpolicy="unsafe-url"></iframe>'; return; }
+  if (fp && fp.dataset.fanzaPlay) { fp.innerHTML = '<iframe src="' + fp.dataset.fanzaPlay + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url"></iframe>'; return; }
   const fmBtn = e.target.closest('[data-fanza-movie]');
-  if (fmBtn) { const box = fmBtn.nextElementSibling; box.innerHTML = box.innerHTML ? '' : '<iframe src="' + fmBtn.dataset.fanzaMovie + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen" referrerpolicy="unsafe-url" loading="lazy"></iframe>'; }
+  if (fmBtn) { const box = fmBtn.nextElementSibling; box.innerHTML = box.innerHTML ? '' : '<iframe src="' + fmBtn.dataset.fanzaMovie + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url" loading="lazy"></iframe>'; }
   if (e.target.closest('#detail-fanza a') || e.target.closest('[data-fanza-grid]')) { if (typeof trackHit === 'function') trackHit('fanzaclick', currentDetailId || ''); }
   const pushBtn = e.target.closest('[data-push-toggle]');
   if (pushBtn) {
@@ -1601,7 +1601,7 @@ let reelFanzaCount = 0;
 function reelFanzaSlide(it) {
   return '<section class="reel-slide"><div style="display:flex;flex-direction:column;justify-content:center;height:100%;padding:16px;gap:10px">' +
     '<p class="reel-pr">PR：FANZAおすすめ作品（サンプル動画）</p>' +
-    (it.movie ? '<iframe src="' + esc(it.movie) + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen" referrerpolicy="unsafe-url" loading="lazy"></iframe>' : '<img src="' + esc('fimg.php?u=' + encodeURIComponent(it.image)) + '" alt="" style="width:100%">') +
+    (it.movie ? '<iframe src="' + esc(it.movie) + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="unsafe-url" loading="lazy"></iframe>' : '<img src="' + esc('fimg.php?u=' + encodeURIComponent(it.image)) + '" alt="" style="width:100%">') +
     '<p class="reel-title">' + esc(it.title) + '</p>' +
     ((it.samples && it.samples.length) ? '<div style="display:flex;gap:4px;overflow-x:auto">' + it.samples.map(u => '<img loading="lazy" referrerpolicy="unsafe-url" src="' + esc('fimg.php?u=' + encodeURIComponent(u)) + '" alt="" style="width:72px;height:auto;border-radius:4px">').join('') + '</div>' : '') +
     '<a class="btn btn-primary reel-watch" href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored">FANZAで見る' + (it.price ? '（¥' + Number(it.price).toLocaleString() + '）' : '') + '</a>' +
