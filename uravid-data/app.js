@@ -384,13 +384,42 @@ function miniCard(v) {
   );
 }
 
+
+let fanzaGridIdx = 0;
+function fanzaGridCard() {
+  if (!fanzaCache || !fanzaCache.length) return '';
+  const it = fanzaCache[fanzaGridIdx++ % fanzaCache.length];
+  const samples = (it.samples || []).slice(0, 4).map(u =>
+    '<img loading="lazy" src="' + esc(u) + '" alt="" style="width:23%;aspect-ratio:16/9;object-fit:cover;border-radius:4px">').join('');
+  return '<article class="card card-plain">' +
+    '<a href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored" data-fanza-grid="1" style="color:inherit;text-decoration:none">' +
+    '<div class="card-thumb-wrap"><img class="card-thumb" loading="lazy" src="' + esc(it.image) + '" alt="">' +
+    '<span class="duration-badge">PR</span></div>' +
+    '<div class="card-body"><h3 class="card-title">' + esc(it.title) + '</h3>' +
+    (samples ? '<div style="display:flex;gap:2%;margin:4px 0">' + samples + '</div>' : '') +
+    ((it.genres && it.genres.length) ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">' + it.genres.slice(0,4).map(g => '<span style="font-size:11px;border:1px solid #555;border-radius:999px;padding:1px 7px">' + esc(g) + '</span>').join('') + '</div>' : '') +
+    '<div class="card-stats-line"><span class="csl-views">FANZA' + (it.price ? ' ¥' + Number(it.price).toLocaleString() : '') + '</span></div>' +
+    '</div></a>' +
+    (it.movie ? '<div style="padding:0 8px 8px"><button type="button" data-fanza-movie="' + esc(it.movie) + '">サンプル動画を再生</button><div class="fanza-movie"></div></div>' : '') +
+    '</article>';
+}
+function gridCardsHtml(videos, withRank, variant, offset) {
+  const mix = (variant === 'new' || withRank);
+  let html = '';
+  videos.forEach((v, i) => {
+    html += videoCard(v, withRank ? offset + i + 1 : null, variant);
+    if (mix && (offset + i + 1) % 8 === 0) html += fanzaGridCard();
+  });
+  return html;
+}
+
 function gridHtml(videos, withRank, variant) {
   if (!videos.length) return '<p class="empty">動画がまだありません。</p>';
   lastGridArgs = { videos, withRank, variant };
   const first = videos.slice(0, GRID_PAGE);
   const more = videos.length > GRID_PAGE;
   return '<div class="grid">' +
-    first.map((v, i) => videoCard(v, withRank ? i + 1 : null, variant)).join('') + '</div>' +
+    gridCardsHtml(first, withRank, variant, 0) + '</div>' +
     (more ? '<div id="grid-sentinel" aria-hidden="true"></div>' : '');
 }
 
@@ -418,7 +447,7 @@ function appendGridPage() {
   const next = p.videos.slice(p.idx, p.idx + GRID_PAGE);
   if (!next.length) { cleanupGridPager(); return; }
   p.gridEl.insertAdjacentHTML('beforeend',
-    next.map((v, i) => videoCard(v, p.withRank ? p.idx + i + 1 : null, p.variant)).join(''));
+    gridCardsHtml(next, p.withRank, p.variant, p.idx));
   p.idx += next.length;
   if (p.idx >= p.videos.length) cleanupGridPager();
 }
@@ -1277,6 +1306,7 @@ function fillDetail(v) {
 
 
 let fanzaCache = null;
+fetch('data/fanza.json', { cache: 'no-cache' }).then(r => r.json()).then(d => { fanzaCache = d.items || []; }).catch(() => { fanzaCache = []; });
 async function renderFanza(v) {
   const wrap = $('#detail-fanza-wrap');
   if (!wrap) return;
@@ -1413,7 +1443,7 @@ $('#detail-share').addEventListener('click', () => {
 document.addEventListener('click', e => {
   const fmBtn = e.target.closest('[data-fanza-movie]');
   if (fmBtn) { const box = fmBtn.nextElementSibling; box.innerHTML = box.innerHTML ? '' : '<iframe src="' + fmBtn.dataset.fanzaMovie + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen loading="lazy"></iframe>'; }
-  if (e.target.closest('#detail-fanza a')) { if (typeof trackHit === 'function') trackHit('fanzaclick', currentDetailId || ''); }
+  if (e.target.closest('#detail-fanza a') || e.target.closest('[data-fanza-grid]')) { if (typeof trackHit === 'function') trackHit('fanzaclick', currentDetailId || ''); }
   const pushBtn = e.target.closest('[data-push-toggle]');
   if (pushBtn) {
     pushBtn.disabled = true;
