@@ -1547,10 +1547,27 @@ let reelList = [];
 let reelIdx = 0;
 let reelActive = -1;
 
+let reelFanzaCount = 0;
+function reelFanzaSlide(it) {
+  return '<section class="reel-slide"><div style="display:flex;flex-direction:column;justify-content:center;height:100%;padding:16px;gap:10px">' +
+    '<p class="reel-pr">PR：FANZAおすすめ作品（サンプル動画）</p>' +
+    (it.movie ? '<iframe src="' + esc(it.movie) + '" style="width:100%;aspect-ratio:560/360;border:0" allowfullscreen loading="lazy"></iframe>' : '<img src="' + esc(it.image) + '" alt="" style="width:100%">') +
+    '<p class="reel-title">' + esc(it.title) + '</p>' +
+    ((it.samples && it.samples.length) ? '<div style="display:flex;gap:4px;overflow-x:auto">' + it.samples.map(u => '<img loading="lazy" src="' + esc(u) + '" alt="" style="width:72px;height:auto;border-radius:4px">').join('') + '</div>' : '') +
+    '<a class="btn btn-primary reel-watch" href="' + esc(it.url) + '" target="_blank" rel="nofollow noopener sponsored">FANZAで見る' + (it.price ? '（¥' + Number(it.price).toLocaleString() + '）' : '') + '</a>' +
+    '</div></section>';
+}
 function appendReelChunk() {
   const part = reelList.slice(reelIdx, reelIdx + REEL_CHUNK);
   if (!part.length) return;
-  reelsTrack.insertAdjacentHTML('beforeend', part.map(reelSlide).join(''));
+  let html = '';
+  part.forEach((v, i) => {
+    html += reelSlide(v);
+    if (fanzaCache && fanzaCache.length && (reelIdx + i + 1) % 10 === 0) {
+      html += reelFanzaSlide(fanzaCache[reelFanzaCount++ % fanzaCache.length]);
+    }
+  });
+  reelsTrack.insertAdjacentHTML('beforeend', html);
   reelIdx += part.length;
   if (reelsObserver) {
     reelsTrack.querySelectorAll('.reel-slide:not([data-obs])').forEach(s => {
@@ -1607,6 +1624,7 @@ function openReels() {
       }
     }
   }, { root: reelsTrack, threshold: [0, 0.6, 1] });
+  if (!fanzaCache) { fetch('data/fanza.json', { cache: 'no-cache' }).then(r => r.json()).then(d => { fanzaCache = d.items || []; }).catch(() => { fanzaCache = []; }); }
   appendReelChunk();
 }
 
