@@ -1,0 +1,1 @@
+try{if(!sessionStorage.getItem('uv_src')){var sp=new URLSearchParams(location.search);if(sp.get('utm_source')||sp.get('utm_medium')||sp.get('utm_campaign')){sessionStorage.setItem('uv_src',JSON.stringify({us:sp.get('utm_source')||'',um:sp.get('utm_medium')||'',uc:sp.get('utm_campaign')||'',rf:''}));}}}catch(e){}
