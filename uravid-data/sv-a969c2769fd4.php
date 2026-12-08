@@ -10,7 +10,7 @@ $out = array('day' => $day, 'pv' => 0, 'visitors' => 0, 'plays' => 0, 'clicks' =
              'top_searches' => array(), 'zero_searches' => array(),
              'prog' => array('25' => 0, '50' => 0, '75' => 0, '90' => 0),
              'referrers' => array(), 'routes' => array(), 'kaiyu_by_source' => array(), 'clicks_by_linktype' => array(), 'fanza_by' => array(), 'ctr_by' => array(), 'prog_by' => array(), 'fanza_btn_by' => array(), 'clicks_by_source' => array());
-function srcLabel($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($um==='pin')return 'X固定';if($um==='promo'||$um==='weekly')return 'X宣伝';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky')return 'Bluesky';if($rf==='google')return 'Google';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
+function srcLabel($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky'){if($um==='weekly')return 'Bluesky週間';if($um==='profile')return 'Blueskyプロフィール';return 'Bluesky通常';}if($us==='x'){if($um==='weekly')return 'X週間';if($um==='profile')return 'Xプロフィール';if($um==='pin')return 'X固定';return 'X通常';}if($rf==='google')return 'Google';if($rf==='x')return 'Xその他';if($rf==='bluesky')return 'Blueskyその他';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
 if (is_file($file)) {
     $users = array(); $plays = array(); $lpvBy = array(); $lpvMed = array(); $lpvSrc = array(); $lpvCon = array(); $refs = array(); $routes = array(); $faved = array(); $wanted = array(); $clicksBy = array(); $fanzaBy = array(); $viewU=array(); $clickU=array(); $fanzaU=array(); $srcClick=array(); $btnU=array(); $fbtnU=array(); $gbtnU=array(); $fclickK=array(); $progU=array(); $searches = array(); $zeroS = array();
     $uidPv = array(); $uidSrc = array();
@@ -59,10 +59,8 @@ if (is_file($file)) {
             if (!empty($e['u']) && !isset($uidSrc[$e['u']])) {
                 $um0 = isset($e['um']) ? $e['um'] : '';
                 $us0 = isset($e['us']) ? $e['us'] : '';
-                if ($um0 === 'pin') $uidSrc[$e['u']] = 'X固定ポスト';
-                elseif ($um0 === 'promo' || $um0 === 'weekly') $uidSrc[$e['u']] = 'X宣伝ポスト';
-                elseif ($us0 === 'bluesky' || $um0 === 'promo_bsky') $uidSrc[$e['u']] = 'Bluesky';
-                elseif ($us0 === 'x') $uidSrc[$e['u']] = 'X（その他）';
+                if ($us0 === 'bluesky' || $us0 === 'bsky' || $um0 === 'promo_bsky') $uidSrc[$e['u']] = ($um0 === 'weekly' ? 'Bluesky週間' : ($um0 === 'profile' ? 'Blueskyプロフィール' : 'Bluesky通常'));
+                elseif ($us0 === 'x') $uidSrc[$e['u']] = ($um0 === 'weekly' ? 'X週間' : ($um0 === 'profile' ? 'Xプロフィール' : ($um0 === 'pin' ? 'X固定' : 'X通常')));
             }
             if (!empty($e['v'])) $lpvBy[$e['v']] = (isset($lpvBy[$e['v']]) ? $lpvBy[$e['v']] : 0) + 1;
             if (!empty($e['um'])) $lpvMed[$e['um']] = (isset($lpvMed[$e['um']]) ? $lpvMed[$e['um']] : 0) + 1;
