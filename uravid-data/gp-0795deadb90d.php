@@ -230,13 +230,14 @@ foreach ($videos as $v) {
     . '<p class="meta">再生数 ' . number_format($v['views']) . '回 / いいね ' . number_format($v['likes']) . ' / 長さ ' . dur($v['duration']) . ' / 投稿日 ' . e(substr($v['postedAt'], 0, 10)) . '</p>'
     . $popLabel
     . '<div>' . $tagLinks . '</div>'
-    . ($pairLinksV ? '<div>' . $pairLinksV . '</div>' : '')
     . '<a class="btn" href="https://uravid.com/#/video/' . e($v['id']) . '">uravidで動画を見る</a>'
     . $watch
+    . ($pairLinksV ? '<div>' . $pairLinksV . '</div>' : '')
     . ($rel ? '<h2 style="font-size:16px;margin-top:28px">' . e($cname) . 'の他の動画</h2><div class="grid">' . $rel . '</div>' : '')
     . ($tagRel ? '<h2 style="font-size:16px;margin-top:28px">同じタグの人気動画</h2><div class="grid">' . $tagRel . '</div>' : '')
     . ($weekRel ? '<h2 style="font-size:16px;margin-top:28px">今週の人気動画</h2><div class="grid">' . $weekRel . '</div><p class="meta"><a href="/ranking/weekly.html">週間ランキングをもっと見る</a></p>' : '')
     . '<p class="note">出典: X（' . e($c['handle'] ?? '') . '）の投稿を紹介しています。動画の権利は各クリエイターに帰属します。</p>'
+    . $watch
     . '<script src="/js/lpv.js?v=20261208a" data-v="' . e($v['id']) . '" defer></script>'
     . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://0matome.com/" target="_blank" rel="noopener">おまとめ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a> ／ <a href="https://bsky.app/profile/uravid.bsky.social" target="_blank" rel="noopener">公式Bluesky</a></p>'
     . '</div></body></html>';
