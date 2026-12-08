@@ -305,7 +305,7 @@ function ctrTop($map) {
 function srcLabelD($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky'){if($um==='weekly')return 'Bluesky週間';if($um==='profile')return 'Blueskyプロフィール';return 'Bluesky通常';}if($us==='x'){if($um==='weekly')return 'X週間';if($um==='profile')return 'Xプロフィール';if($um==='pin')return 'X固定';return 'X通常';}if($rf==='google')return 'Google';if($rf==='x')return 'Xその他';if($rf==='bluesky')return 'Blueskyその他';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
 function dayAgg($logDir, $day) {
     $a = array('pv' => 0, 'plays' => 0, 'clicks' => 0, 'favs' => 0, 'wants' => 0, 'lpv' => 0, 'users' => array(),
-               'fanza_clicks' => 0, 'reel_opens' => 0, 'age_shows' => 0, 'age_passes' => 0,
+               'fanza_clicks' => 0, 'fanza_btn_views' => 0, 'reel_opens' => 0, 'age_shows' => 0, 'age_passes' => 0,
                'viewU' => array(), 'clickU' => array(), 'fanzaU' => array(), 'srcClick' => array(), 'btnU' => array(), 'fbtnU' => array(), 'fclickK' => array(), 'progU' => array(), 'ctrMap' => array(), 'ctr_by' => array(),
                'playsBy' => array(), 'clicksBy' => array(), 'favsBy' => array(),
                'refs' => array(), 'searches' => array(), 'zero' => array(),
@@ -358,6 +358,7 @@ function dayAgg($logDir, $day) {
                 if (!empty($e['v']) && !empty($e['u']) && isset($a['prog'][$qk])) $a['progU'][$e['v']][$qk][$e['u']]=1;
                 break;
             case 'btnview':
+                if ((isset($e['d'])?$e['d']:'')==='fanza') $a['fanza_btn_views']++;
                 if (!empty($e['u'])) { $bd=isset($e['d'])?$e['d']:''; if ($bd==='myfans' && !empty($e['v'])) $a['btnU'][$e['v']][$e['u']]=1; elseif ($bd==='fanza' && !empty($e['sv'])) $a['fbtnU'][$e['sv'].'|'.(isset($e['fp'])?$e['fp']:'')][$e['u']]=1; }
                 break;
             case 'search':
@@ -388,13 +389,13 @@ $daily = array();
 foreach ($days as $d) { $daily[$d] = dayAgg($logDir, $d); }
 function aggRange($daily, $list) {
     $w = array('pv' => 0, 'plays' => 0, 'clicks' => 0, 'favs' => 0, 'wants' => 0, 'lpv' => 0, 'users' => array(),
-               'fanza_clicks' => 0, 'reel_opens' => 0, 'age_shows' => 0, 'age_passes' => 0, 'ctrMap' => array(), 'ctr_by' => array(),
+               'fanza_clicks' => 0, 'fanza_btn_views' => 0, 'reel_opens' => 0, 'age_shows' => 0, 'age_passes' => 0, 'ctrMap' => array(), 'ctr_by' => array(),
                'playsBy' => array(), 'clicksBy' => array(), 'favsBy' => array(), 'refs' => array(),
                'searches' => array(), 'zero' => array(), 'lpvMed' => array(), 'lpvSrc' => array(), 'lpvCon' => array(), 'srcClick' => array(),
                'prog' => array(25 => 0, 50 => 0, 75 => 0, 90 => 0));
     foreach ($list as $d) {
         $x = $daily[$d];
-        foreach (array('pv', 'plays', 'clicks', 'favs', 'wants', 'lpv', 'fanza_clicks', 'reel_opens', 'age_shows', 'age_passes') as $k) $w[$k] += isset($x[$k]) ? $x[$k] : 0;
+        foreach (array('pv', 'plays', 'clicks', 'favs', 'wants', 'lpv', 'fanza_clicks', 'fanza_btn_views', 'reel_opens', 'age_shows', 'age_passes') as $k) $w[$k] += isset($x[$k]) ? $x[$k] : 0;
         foreach ($x['users'] as $u => $one) $w['users'][$u] = 1;
         foreach (array('playsBy', 'clicksBy', 'favsBy', 'refs', 'searches', 'zero', 'lpvMed', 'lpvSrc', 'lpvCon') as $k) {
             foreach ($x[$k] as $kk => $vv) { $w[$k][$kk] = (isset($w[$k][$kk]) ? $w[$k][$kk] : 0) + $vv; }
@@ -402,7 +403,7 @@ function aggRange($daily, $list) {
         if (isset($x['srcClick'])) foreach ($x['srcClick'] as $sl => $sv) { if (!isset($w['srcClick'][$sl])) $w['srcClick'][$sl] = array('myfans' => 0, 'fanza' => 0); $w['srcClick'][$sl]['myfans'] += isset($sv['myfans']) ? $sv['myfans'] : 0; $w['srcClick'][$sl]['fanza'] += isset($sv['fanza']) ? $sv['fanza'] : 0; }
         foreach ($x['prog'] as $qk => $qv) $w['prog'][$qk] += $qv;
         if (isset($x['ctrMap'])) foreach ($x['ctrMap'] as $vid => $r) {
-            if (!isset($w['ctrMap'][$vid])) $w['ctrMap'][$vid] = array('id' => $vid, 'viewers' => 0, 'myfans_clicks' => 0, 'fanza_clicks' => 0, 'total_clicks' => 0, 'btn_viewers'=>0,'btn_matched'=>0,'fanza_btn_viewers'=>0,'fanza_btn_matched'=>0,'p25'=>0,'p50'=>0,'p75'=>0,'p90'=>0);
+            if (!isset($w['ctrMap'][$vid])) $w['ctrMap'][$vid] = array('id' => $vid, 'viewers' => 0, 'myfans_clicks' => 0, 'fanza_clicks' => 0, 'fanza_btn_views' => 0, 'total_clicks' => 0, 'btn_viewers'=>0,'btn_matched'=>0,'fanza_btn_viewers'=>0,'fanza_btn_matched'=>0,'p25'=>0,'p50'=>0,'p75'=>0,'p90'=>0);
             foreach (array('viewers', 'myfans_clicks', 'fanza_clicks', 'total_clicks','btn_viewers','btn_matched','fanza_btn_viewers','fanza_btn_matched','p25','p50','p75','p90') as $k) $w['ctrMap'][$vid][$k] += isset($r[$k])?$r[$k]:0;
         }
     }
@@ -702,6 +703,7 @@ $opsStale = !$opsUpdatedTs || (time() - $opsUpdatedTs) > 3 * 3600;
 <div class="card"><span class="lb">お気に入り</span><b><?php echo $t['favs']; ?></b></div>
 <div class="card"><span class="lb">直近7日PV</span><b><?php echo $week['pv']; ?></b></div>
 <div class="card"><span class="lb">FANZAクリック</span><b><?php echo $t['fanza_clicks']; ?></b></div>
+<div class="card"><span class="lb">FANZA商品表示</span><b><?php echo $t['fanza_btn_views'] ?? 0; ?></b></div>
 <div class="card"><span class="lb">リール開放</span><b><?php echo $t['reel_opens']; ?></b></div>
 <div class="card"><span class="lb">年齢確認 表示/通過</span><b><?php echo $t['age_shows']; ?>/<?php echo $t['age_passes']; ?></b></div>
 <div class="card"><span class="lb">ほしい</span><b><?php echo $t['wants']; ?></b></div>
