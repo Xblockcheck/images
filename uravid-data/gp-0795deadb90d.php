@@ -125,6 +125,12 @@ foreach ($videos as $v) {
   $pageTitle = $title . '｜' . $cname . '｜uravid';
   $tagStr = implode('・', array_slice(array_values(array_filter($v['tags'] ?? array(), function ($t) { return $t !== 'myfans' && $t !== 'CandFans'; })), 0, 4));
   $desc = $cname . 'の動画「' . $title . '」。再生数' . number_format($v['views']) . '回 / 長さ ' . dur($v['duration']) . ($tagStr !== '' ? ' / タグ: ' . $tagStr : '') . '。本編はmyfansで公開中。uravidでサンプル動画とリンクを紹介しています。Japanese amateur creator videos, updated daily on uravid.';
+  $seoTestIds = array('v865'=>1,'v901'=>1,'v458'=>1,'v885'=>1,'v054'=>1,'v018'=>1,'v456'=>1,'v862'=>1,'v1112'=>1,'v1076'=>1,'v1138'=>1,'v190'=>1,'v797'=>1,'v1012'=>1,'v237'=>1,'v1150'=>1,'v1190'=>1,'v1157'=>1,'v1205'=>1,'v1173'=>1);
+  if (isset($seoTestIds[$v['id']])) {
+    $tags3 = array_slice(array_values(array_filter($v['tags'] ?? array(), function ($t) { return $t !== 'myfans' && $t !== 'CandFans'; })), 0, 3);
+    $dateStr = !empty($v['postedAt']) ? date('Y年n月j日', strtotime($v['postedAt'])) : '';
+    $desc = $cname . 'が' . ($dateStr !== '' ? $dateStr . 'に' : '') . '投稿した' . dur($v['duration']) . 'の動画' . (mb_strlen($title) <= 40 ? '「' . $title . '」' : '') . '。' . (count($tags3) ? implode('・', $tags3) . 'などのタグで紹介中。' : '') . '本編はmyfansで公開されています。';
+  }
   $cmax = 0; foreach ($videos as $vv) { if ($vv['creatorId'] === $v['creatorId'] && $vv['views'] > $cmax) $cmax = $vv['views']; }
   $above = 0; foreach ($videos as $vv) { if ($vv['views'] > $v['views']) $above++; }
   $popParts = array();
