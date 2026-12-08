@@ -296,7 +296,7 @@ function ctrTop($map) {
     foreach ($map as $r) {
         $r['myfans_ctr'] = $r['viewers'] ? round($r['myfans_clicks'] / $r['viewers'] * 100, 2) : 0;
         $r['fanza_ctr'] = $r['viewers'] ? round($r['fanza_clicks'] / $r['viewers'] * 100, 2) : 0;
-        $r['total_ctr'] = $r['viewers'] ? round($r['total_clicks'] / $r['viewers'] * 100, 2) : 0; $r['btn_rate']=isset($r['btn_viewers'])&&$r['viewers']?round($r['btn_viewers']/$r['viewers']*100,2):0; $r['viewer_ctr']=!empty($r['btn_viewers'])?round($r['btn_matched']/$r['btn_viewers']*100,2):0; $r['fanza_viewer_ctr']=!empty($r['fanza_btn_viewers'])?round($r['fanza_btn_matched']/$r['fanza_btn_viewers']*100,2):0;
+        $r['total_ctr'] = $r['viewers'] ? round($r['total_clicks'] / $r['viewers'] * 100, 2) : 0; $r['btn_rate']=isset($r['btn_viewers'])&&$r['viewers']?round($r['btn_viewers']/$r['viewers']*100,2):0; $r['viewer_ctr']=!empty($r['btn_viewers'])?round($r['btn_matched']/$r['btn_viewers']*100,2):0; $r['fanza_viewer_ctr']=!empty($r['fanza_btn_viewers'])?round($r['fanza_btn_matched']/$r['fanza_btn_viewers']*100,2):0; $r['player_click_rate']=!empty($r['players'])?round((isset($r['player_clicks'])?$r['player_clicks']:0)/$r['players']*100,2):0;
         $rows[] = $r;
     }
     usort($rows, function ($x, $y) { return $y['viewers'] - $x['viewers']; });
@@ -306,7 +306,7 @@ function srcLabelD($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['u
 function dayAgg($logDir, $day) {
     $a = array('pv' => 0, 'plays' => 0, 'clicks' => 0, 'favs' => 0, 'wants' => 0, 'lpv' => 0, 'users' => array(),
                'fanza_clicks' => 0, 'fanza_btn_views' => 0, 'reel_opens' => 0, 'age_shows' => 0, 'age_passes' => 0,
-               'viewU' => array(), 'clickU' => array(), 'fanzaU' => array(), 'srcClick' => array(), 'btnU' => array(), 'fbtnU' => array(), 'fclickK' => array(), 'progU' => array(), 'ctrMap' => array(), 'ctr_by' => array(),
+               'viewU' => array(), 'clickU' => array(), 'fanzaU' => array(), 'srcClick' => array(), 'btnU' => array(), 'fbtnU' => array(), 'fclickK' => array(), 'progU' => array(), 'favU' => array(), 'ctrMap' => array(), 'ctr_by' => array(),
                'playsBy' => array(), 'clicksBy' => array(), 'favsBy' => array(),
                'refs' => array(), 'searches' => array(), 'zero' => array(),
                'lpvMed' => array(), 'lpvSrc' => array(), 'lpvCon' => array(),
@@ -347,7 +347,7 @@ function dayAgg($logDir, $day) {
                 break;
             case 'fav':
                 $a['favs']++;
-                if (!empty($e['v'])) $a['favsBy'][$e['v']] = (isset($a['favsBy'][$e['v']]) ? $a['favsBy'][$e['v']] : 0) + 1;
+                if (!empty($e['v'])) $a['favsBy'][$e['v']] = (isset($a['favsBy'][$e['v']]) ? $a['favsBy'][$e['v']] : 0) + 1; if (!empty($e['v']) && !empty($e['u'])) $a['favU'][$e['v']][$e['u']]=1;
                 break;
             case 'want':
                 $a['wants']++;
@@ -376,7 +376,7 @@ function dayAgg($logDir, $day) {
         $tot = array();
         if (isset($a['clickU'][$vid])) foreach ($a['clickU'][$vid] as $u => $one) $tot[$u] = 1;
         if (isset($a['fanzaU'][$vid])) foreach ($a['fanzaU'][$vid] as $u => $one) $tot[$u] = 1;
-        $bv=isset($a['btnU'][$vid])?count($a['btnU'][$vid]):0; $bm=0; if(isset($a['btnU'][$vid])&&isset($a['clickU'][$vid])) foreach($a['btnU'][$vid] as $uu=>$one) if(isset($a['clickU'][$vid][$uu])) $bm++; $fbv=array(); $fbm=array(); foreach($a['fbtnU'] as $kk=>$uu2){$pp=explode('|',$kk,2); if($pp[0]===$vid){foreach($uu2 as $uu=>$one){$fbv[$uu]=1; if(isset($a['fclickK'][$kk][$uu])) $fbm[$uu]=1;}}} $a['ctrMap'][$vid] = array('id' => $vid, 'viewers' => $vu, 'myfans_clicks' => $cu, 'fanza_clicks' => $fu, 'total_clicks' => count($tot), 'btn_viewers'=>$bv, 'btn_matched'=>$bm, 'fanza_btn_viewers'=>count($fbv), 'fanza_btn_matched'=>count($fbm), 'p25'=>isset($a['progU'][$vid][25])?count($a['progU'][$vid][25]):0, 'p50'=>isset($a['progU'][$vid][50])?count($a['progU'][$vid][50]):0, 'p75'=>isset($a['progU'][$vid][75])?count($a['progU'][$vid][75]):0, 'p90'=>isset($a['progU'][$vid][90])?count($a['progU'][$vid][90]):0);
+        $bv=isset($a['btnU'][$vid])?count($a['btnU'][$vid]):0; $bm=0; if(isset($a['btnU'][$vid])&&isset($a['clickU'][$vid])) foreach($a['btnU'][$vid] as $uu=>$one) if(isset($a['clickU'][$vid][$uu])) $bm++; $fbv=array(); $fbm=array(); foreach($a['fbtnU'] as $kk=>$uu2){$pp=explode('|',$kk,2); if($pp[0]===$vid){foreach($uu2 as $uu=>$one){$fbv[$uu]=1; if(isset($a['fclickK'][$kk][$uu])) $fbm[$uu]=1;}}} $a['ctrMap'][$vid] = array('id' => $vid, 'viewers' => $vu, 'myfans_clicks' => $cu, 'fanza_clicks' => $fu, 'total_clicks' => count($tot), 'btn_viewers'=>$bv, 'btn_matched'=>$bm, 'fanza_btn_viewers'=>count($fbv), 'fanza_btn_matched'=>count($fbm), 'p25'=>isset($a['progU'][$vid][25])?count($a['progU'][$vid][25]):0, 'p50'=>isset($a['progU'][$vid][50])?count($a['progU'][$vid][50]):0, 'p75'=>isset($a['progU'][$vid][75])?count($a['progU'][$vid][75]):0, 'p90'=>isset($a['progU'][$vid][90])?count($a['progU'][$vid][90]):0, 'players'=>isset($a['progU'][$vid][25])?count($a['progU'][$vid][25]):0, 'player_clicks'=>0, 'fav_users'=>isset($a['favU'][$vid])?count($a['favU'][$vid]):0); if(isset($a['progU'][$vid][25])&&isset($a['clickU'][$vid])) foreach($a['progU'][$vid][25] as $uu=>$one) if(isset($a['clickU'][$vid][$uu])) $a['ctrMap'][$vid]['player_clicks']++;
     }
     $a['ctr_by'] = ctrTop($a['ctrMap']);
     return $a;
@@ -403,8 +403,8 @@ function aggRange($daily, $list) {
         if (isset($x['srcClick'])) foreach ($x['srcClick'] as $sl => $sv) { if (!isset($w['srcClick'][$sl])) $w['srcClick'][$sl] = array('myfans' => 0, 'fanza' => 0); $w['srcClick'][$sl]['myfans'] += isset($sv['myfans']) ? $sv['myfans'] : 0; $w['srcClick'][$sl]['fanza'] += isset($sv['fanza']) ? $sv['fanza'] : 0; }
         foreach ($x['prog'] as $qk => $qv) $w['prog'][$qk] += $qv;
         if (isset($x['ctrMap'])) foreach ($x['ctrMap'] as $vid => $r) {
-            if (!isset($w['ctrMap'][$vid])) $w['ctrMap'][$vid] = array('id' => $vid, 'viewers' => 0, 'myfans_clicks' => 0, 'fanza_clicks' => 0, 'fanza_btn_views' => 0, 'total_clicks' => 0, 'btn_viewers'=>0,'btn_matched'=>0,'fanza_btn_viewers'=>0,'fanza_btn_matched'=>0,'p25'=>0,'p50'=>0,'p75'=>0,'p90'=>0);
-            foreach (array('viewers', 'myfans_clicks', 'fanza_clicks', 'total_clicks','btn_viewers','btn_matched','fanza_btn_viewers','fanza_btn_matched','p25','p50','p75','p90') as $k) $w['ctrMap'][$vid][$k] += isset($r[$k])?$r[$k]:0;
+            if (!isset($w['ctrMap'][$vid])) $w['ctrMap'][$vid] = array('id' => $vid, 'viewers' => 0, 'myfans_clicks' => 0, 'fanza_clicks' => 0, 'fanza_btn_views' => 0, 'total_clicks' => 0, 'btn_viewers'=>0,'btn_matched'=>0,'fanza_btn_viewers'=>0,'fanza_btn_matched'=>0,'p25'=>0,'p50'=>0,'p75'=>0,'p90'=>0,'players'=>0,'player_clicks'=>0,'fav_users'=>0);
+            foreach (array('viewers', 'myfans_clicks', 'fanza_clicks', 'total_clicks','btn_viewers','btn_matched','fanza_btn_viewers','fanza_btn_matched','p25','p50','p75','p90','players','player_clicks','fav_users') as $k) $w['ctrMap'][$vid][$k] += isset($r[$k])?$r[$k]:0;
         }
     }
     $w['ctr_by'] = ctrTop($w['ctrMap']);
@@ -716,8 +716,8 @@ $opsStale = !$opsUpdatedTs || (time() - $opsUpdatedTs) > 3 * 3600;
 </table>
 <?php foreach (array(array('7日間', $week), array('28日間', $month)) as $pair) { ?>
 <h2>動画別CTR Top20（<?php echo $pair[0]; ?>・日次ユニーク合計）</h2>
-<table class="ctrtable"><tr><th>動画</th><th class="num">閲覧者</th><th class="num">myfans CTR</th><th class="num">FANZA CTR</th><th class="num">合計CTR</th><th class="num">表示率</th><th class="num">表示者CTR</th><th class="num">90%到達</th><th>信頼度</th></tr>
-<?php foreach ($pair[1]['ctr_by'] as $r) { $rel = ($r['viewers'] < 30 || $r['total_clicks'] < 3) ? '参考' : ($r['viewers'] < 100 ? '中' : '高'); echo '<tr><td>' . he($r['id']) . '</td><td class="num">' . $r['viewers'] . '</td><td class="num">' . $r['myfans_ctr'] . '%</td><td class="num">' . $r['fanza_ctr'] . '%</td><td class="num">' . $r['total_ctr'] . '%</td><td class="num">' . (isset($r['btn_rate'])?$r['btn_rate']:0) . '%</td><td class="num">' . (isset($r['viewer_ctr'])?$r['viewer_ctr']:0) . '%</td><td class="num">' . (isset($r['p90'])?$r['p90']:0) . '</td><td>' . $rel . '</td></tr>'; } ?>
+<table class="ctrtable"><tr><th>動画</th><th class="num">閲覧者</th><th class="num">myfans CTR</th><th class="num">FANZA CTR</th><th class="num">合計CTR</th><th class="num">表示率</th><th class="num">表示者CTR</th><th class="num">90%到達</th><th class="num">再生者数</th><th class="num">同日再生者クリック率</th><th class="num">お気に入りユーザー数</th><th>信頼度</th></tr>
+<?php foreach ($pair[1]['ctr_by'] as $r) { $rel = ($r['viewers'] < 30 || $r['total_clicks'] < 3) ? '参考' : ($r['viewers'] < 100 ? '中' : '高'); echo '<tr><td>' . he($r['id']) . '</td><td class="num">' . $r['viewers'] . '</td><td class="num">' . $r['myfans_ctr'] . '%</td><td class="num">' . $r['fanza_ctr'] . '%</td><td class="num">' . $r['total_ctr'] . '%</td><td class="num">' . (isset($r['btn_rate'])?$r['btn_rate']:0) . '%</td><td class="num">' . (isset($r['viewer_ctr'])?$r['viewer_ctr']:0) . '%</td><td class="num">' . (isset($r['p90'])?$r['p90']:0) . '</td><td class="num">' . (isset($r['players'])?$r['players']:0) . '</td><td class="num">' . (isset($r['player_click_rate'])?$r['player_click_rate']:0) . '%</td><td class="num">' . (isset($r['fav_users'])?$r['fav_users']:0) . '</td><td>' . $rel . '</td></tr>'; } ?>
 </table>
 <?php } ?>
 <h2>アラート</h2>
