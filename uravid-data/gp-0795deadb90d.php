@@ -26,7 +26,7 @@ function rankList($list, $cmap) {
 }
 function rankPage($title, $desc, $body, $css, $path) {
   $nav = '<p class="meta"><a href="/ranking/weekly.html">週間ランキング</a> ／ <a href="/ranking/monthly.html">月間ランキング</a> ／ <a href="/ranking/rising.html">急上昇</a> ／ <a href="/ranking/saved.html">保存ランキング</a> ／ <a href="/ranking/new.html">新人クリエイター特集</a></p>';
-  return '<!DOCTYPE html><html lang="ja"><head><script src="/js/uv-src.js"></script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
+  return '<!DOCTYPE html><html lang="ja"><head><script src="/js/uv-src.js?v=20261208a"></script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($title) . '</title>'
     . '<meta name="description" content="' . e($desc) . '">'
@@ -201,7 +201,7 @@ foreach ($videos as $v) {
     $noteHtml = isset($notes[$lt]) ? '<p class="note">' . $notes[$lt] . '</p>' : '';
     $watch = '<a class="btn2" href="' . e($v['watchUrl']) . '" rel="sponsored noopener" target="_blank">myfansで続きを見る</a><p class="note">PR: 外部サイト myfans の販売ページへ移動します</p>' . $noteHtml;
   }
-  $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
+  $html = '<!DOCTYPE html><html lang="ja"><head><script src="/js/uv-src.js?v=20261208a"></script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($pageTitle) . '</title>'
     . '<meta name="description" content="' . e($desc) . '">'
@@ -231,7 +231,7 @@ foreach ($videos as $v) {
     . ($tagRel ? '<h2 style="font-size:16px;margin-top:28px">同じタグの人気動画</h2><div class="grid">' . $tagRel . '</div>' : '')
     . ($weekRel ? '<h2 style="font-size:16px;margin-top:28px">今週の人気動画</h2><div class="grid">' . $weekRel . '</div><p class="meta"><a href="/ranking/weekly.html">週間ランキングをもっと見る</a></p>' : '')
     . '<p class="note">出典: X（' . e($c['handle'] ?? '') . '）の投稿を紹介しています。動画の権利は各クリエイターに帰属します。</p>'
-    . '<script src="/js/lpv.js?v=20261208" data-v="' . e($v['id']) . '" defer></script>'
+    . '<script src="/js/lpv.js?v=20261208a" data-v="' . e($v['id']) . '" defer></script>'
     . '<h2 style="font-size:16px;margin-top:28px">おすすめサイト</h2><p><a href="https://mtmx18.jp/" target="_blank" rel="noopener">まとめくすアンテナR18</a> ／ <a href="http://avdougamg.blog.jp/" target="_blank" rel="noopener">アダルト動画総合マガジン</a> ／ <a href="https://erois-art.com/" target="_blank" rel="noopener">エロISアート</a> ／ <a href="https://h-douga.xyz/" target="_blank" rel="noopener">エロいね！アダルトアンテナ</a> ／ <a href="http://undermind.doorblog.jp/" target="_blank" rel="noopener">アンダーマインド-下心-あんてな</a> ／ <a href="https://adlt18antenna.xyz/" target="_blank" rel="noopener">アダルト18あんてな</a> ／ <a href="https://0matome.com/" target="_blank" rel="noopener">おまとめ</a> ／ <a href="https://x.com/uravidcom" target="_blank" rel="noopener">公式X @uravidcom</a> ／ <a href="https://bsky.app/profile/uravid.bsky.social" target="_blank" rel="noopener">公式Bluesky</a></p>'
     . '</div></body></html>';
   file_put_contents($base . '/v/' . $v['id'] . '.html', $html);
@@ -272,7 +272,7 @@ foreach ($creators as $c) {
   usort($simScored, function ($a, $b) { return ($b['s'] - $a['s']) ?: (($b['c']['followers'] ?? 0) - ($a['c']['followers'] ?? 0)); });
   $simLinks = '';
   foreach (array_slice($simScored, 0, 6) as $r) { $simLinks .= '<a class="tag" href="/c/' . e($r['c']['id']) . '.html">' . e($r['c']['name']) . '</a>'; }
-  $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
+  $html = '<!DOCTYPE html><html lang="ja"><head><script src="/js/uv-src.js?v=20261208a"></script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($pageTitle) . '</title>'
     . '<meta name="description" content="' . e($desc) . '">'
@@ -384,7 +384,7 @@ foreach ($tagMap as $t => $list) {
   $ldTag = array('@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $t . 'の動画一覧', 'numberOfItems' => count($list), 'itemListElement' => $ldItems);
   $guideMap = array('ハメ撮り' => array('/guide/hamedori.html', 'ハメ撮り動画の探し方'), '素人' => array('/guide/shiroto.html', '素人動画の探し方'));
   $guideLink = isset($guideMap[$t]) ? '<p class="meta">関連ガイド: <a href="' . $guideMap[$t][0] . '">' . $guideMap[$t][1] . '</a></p>' : '';
-  $html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
+  $html = '<!DOCTYPE html><html lang="ja"><head><script src="/js/uv-src.js?v=20261208a"></script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($pageTitle) . '</title>'
     . ($noindexTag ? '<meta name="robots" content="noindex,follow">' : '')
@@ -458,7 +458,7 @@ foreach ($pairOk as $pk => $list) {
   arsort($sib);
   $sibLinks = '';
   foreach (array_slice($sib, 0, 5, true) as $pk2 => $cnt2) { $sibLinks .= '<a class="tag" href="/tp/' . urlencode($pk2) . '.html">' . e($pk2) . '（' . $cnt2 . '本）</a>'; }
-  $htmlP = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
+  $htmlP = '<!DOCTYPE html><html lang="ja"><head><script src="/js/uv-src.js?v=20261208a"></script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . e($pageTitle) . '</title>'
     . '<meta name="description" content="' . e($desc) . '">'
@@ -521,7 +521,7 @@ foreach ($pairOk as $pk => $pl) { $pairIdx[$pk] = count($pl); }
 arsort($pairIdx);
 $pairLinksIdx = '';
 foreach (array_slice($pairIdx, 0, 40, true) as $pk => $cnt) { $pairLinksIdx .= '<a class="tag" href="/tp/' . urlencode($pk) . '.html">' . e($pk) . '（' . $cnt . '本）</a>'; }
-$idxHtml = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
+$idxHtml = '<!DOCTYPE html><html lang="ja"><head><script src="/js/uv-src.js?v=20261208a"></script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
   . '<meta name="viewport" content="width=device-width, initial-scale=1">'
   . '<title>タグ一覧｜uravid</title>'
   . '<meta name="description" content="uravidのタグ一覧。気になるタグから動画を探せます。">'
@@ -557,7 +557,7 @@ $enCreators = '';
 foreach (array_slice($popC, 0, 12) as $c) {
   $enCreators .= '<a class="tag" href="/c/' . e($c['id']) . '.html">' . e($c['name']) . '</a>';
 }
-$enHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
+$enHtml = '<!DOCTYPE html><html lang="en"><head><script src="/js/uv-src.js?v=20261208a"></script><meta charset="utf-8"><meta name="rating" content="RTA-5042-1996-1400-1577-RTA">'
   . '<meta name="viewport" content="width=device-width, initial-scale=1">'
   . '<title>Japanese Girls Amateur Videos - Updated Daily | uravid</title>'
   . '<meta name="description" content="Discover videos posted by Japanese amateur creators themselves. New Japanese girls videos added every day. Watch previews free on uravid.">'
