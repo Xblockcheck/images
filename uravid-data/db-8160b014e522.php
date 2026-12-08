@@ -302,7 +302,7 @@ function ctrTop($map) {
     usort($rows, function ($x, $y) { return $y['viewers'] - $x['viewers']; });
     return array_slice($rows, 0, 20);
 }
-function srcLabelD($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($um==='pin')return 'X固定';if($um==='promo'||$um==='weekly')return 'X宣伝';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky')return 'Bluesky';if($rf==='google')return 'Google';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
+function srcLabelD($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky'){if($um==='weekly')return 'Bluesky週間';if($um==='profile')return 'Blueskyプロフィール';return 'Bluesky通常';}if($us==='x'){if($um==='weekly')return 'X週間';if($um==='profile')return 'Xプロフィール';if($um==='pin')return 'X固定';return 'X通常';}if($rf==='google')return 'Google';if($rf==='x')return 'Xその他';if($rf==='bluesky')return 'Blueskyその他';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
 function dayAgg($logDir, $day) {
     $a = array('pv' => 0, 'plays' => 0, 'clicks' => 0, 'favs' => 0, 'wants' => 0, 'lpv' => 0, 'users' => array(),
                'fanza_clicks' => 0, 'reel_opens' => 0, 'age_shows' => 0, 'age_passes' => 0,
@@ -390,7 +390,7 @@ function aggRange($daily, $list) {
     $w = array('pv' => 0, 'plays' => 0, 'clicks' => 0, 'favs' => 0, 'wants' => 0, 'lpv' => 0, 'users' => array(),
                'fanza_clicks' => 0, 'reel_opens' => 0, 'age_shows' => 0, 'age_passes' => 0, 'ctrMap' => array(), 'ctr_by' => array(),
                'playsBy' => array(), 'clicksBy' => array(), 'favsBy' => array(), 'refs' => array(),
-               'searches' => array(), 'zero' => array(), 'lpvMed' => array(), 'lpvSrc' => array(), 'lpvCon' => array(),
+               'searches' => array(), 'zero' => array(), 'lpvMed' => array(), 'lpvSrc' => array(), 'lpvCon' => array(), 'srcClick' => array(),
                'prog' => array(25 => 0, 50 => 0, 75 => 0, 90 => 0));
     foreach ($list as $d) {
         $x = $daily[$d];
@@ -399,6 +399,7 @@ function aggRange($daily, $list) {
         foreach (array('playsBy', 'clicksBy', 'favsBy', 'refs', 'searches', 'zero', 'lpvMed', 'lpvSrc', 'lpvCon') as $k) {
             foreach ($x[$k] as $kk => $vv) { $w[$k][$kk] = (isset($w[$k][$kk]) ? $w[$k][$kk] : 0) + $vv; }
         }
+        if (isset($x['srcClick'])) foreach ($x['srcClick'] as $sl => $sv) { if (!isset($w['srcClick'][$sl])) $w['srcClick'][$sl] = array('myfans' => 0, 'fanza' => 0); $w['srcClick'][$sl]['myfans'] += isset($sv['myfans']) ? $sv['myfans'] : 0; $w['srcClick'][$sl]['fanza'] += isset($sv['fanza']) ? $sv['fanza'] : 0; }
         foreach ($x['prog'] as $qk => $qv) $w['prog'][$qk] += $qv;
         if (isset($x['ctrMap'])) foreach ($x['ctrMap'] as $vid => $r) {
             if (!isset($w['ctrMap'][$vid])) $w['ctrMap'][$vid] = array('id' => $vid, 'viewers' => 0, 'myfans_clicks' => 0, 'fanza_clicks' => 0, 'total_clicks' => 0, 'btn_viewers'=>0,'btn_matched'=>0,'fanza_btn_viewers'=>0,'fanza_btn_matched'=>0,'p25'=>0,'p50'=>0,'p75'=>0,'p90'=>0);
@@ -916,10 +917,14 @@ foreach ($rows as $id => $pc) {
 <?php } ?>
 <h2>宣伝の着地（直近7日・UTM別）</h2>
 <table><tr><th>媒体（utm_medium）</th><th class="num">着地</th></tr>
-<?php $medLabels = array('pin' => '固定ポスト X', 'promo' => '宣伝ポスト X', 'weekly' => '週間ポスト X', 'promo_bsky' => '宣伝ポスト Bluesky', 'verifytest' => 'テスト'); $rr = $week['lpvMed']; arsort($rr); foreach (array_slice($rr, 0, 12, true) as $h => $n) { echo '<tr><td>' . he(isset($medLabels[$h]) ? $medLabels[$h] : $h) . '</td><td class="num">' . $n . '</td></tr>'; } if (!$rr) echo '<tr><td colspan="2" class="small">データなし</td></tr>'; ?>
+<?php $medLabels = array('pin' => '固定ポスト X', 'promo' => '宣伝ポスト', 'weekly' => '週間ポスト', 'promo_bsky' => '宣伝ポスト Bluesky', 'profile' => 'プロフィール', 'social' => 'SNS投稿', 'verifytest' => 'テスト'); $rr = $week['lpvMed']; arsort($rr); foreach (array_slice($rr, 0, 12, true) as $h => $n) { echo '<tr><td>' . he(isset($medLabels[$h]) ? $medLabels[$h] : $h) . '</td><td class="num">' . $n . '</td></tr>'; } if (!$rr) echo '<tr><td colspan="2" class="small">データなし</td></tr>'; ?>
 </table>
 <table><tr><th>枠・種別（utm_content）</th><th class="num">着地</th></tr>
 <?php $conLabels = array('site_intro' => 'Bluesky サイト紹介', 'popular' => 'Bluesky 人気', 'new_arrival' => 'Bluesky 新着', 'ranking_weekly' => '週間ランキング'); $rr = $week['lpvCon']; arsort($rr); foreach (array_slice($rr, 0, 15, true) as $h => $n) { $lbl = isset($conLabels[$h]) ? $conLabels[$h] : (strpos($h, 'creator_') === 0 ? 'クリエイター ' . substr($h, 8) : $h); echo '<tr><td>' . he($lbl) . '</td><td class="num">' . $n . '</td></tr>'; } if (!$rr) echo '<tr><td colspan="2" class="small">データなし</td></tr>'; ?>
+</table>
+<h2>流入元別クリック（直近7日）</h2>
+<table><tr><th>流入元</th><th class="num">myfans</th><th class="num">FANZA</th></tr>
+<?php $rr = isset($week['srcClick']) ? $week['srcClick'] : array(); uasort($rr, function($a,$b){ return (($b['myfans']+$b['fanza']) <=> ($a['myfans']+$a['fanza'])); }); foreach ($rr as $h => $n) { echo '<tr><td>' . he($h) . '</td><td class="num">' . $n['myfans'] . '</td><td class="num">' . $n['fanza'] . '</td></tr>'; } if (!$rr) echo '<tr><td colspan="3" class="small">データなし</td></tr>'; ?>
 </table>
 <h2>流入元（直近7日）</h2>
 <table><tr><th>参照元</th><th class="num">セッション</th></tr>
