@@ -1968,11 +1968,11 @@ try {
 var uvSrc=null;
 try{
   uvSrc=JSON.parse(sessionStorage.getItem('uv_src')||'null');
-  if(!uvSrc){
+  if(!uvSrc||(!uvSrc.us&&!uvSrc.um&&!uvSrc.uc&&!uvSrc.rf)){
     var sp=new URLSearchParams(location.search);
     var rf=''; try{var rh=new URL(document.referrer).hostname; rf=rh.indexOf('google')!==-1?'google':(rh==='t.co'||rh.indexOf('x.com')!==-1?'x':(rh.indexOf('bsky')!==-1?'bluesky':rh));}catch(e){}
-    uvSrc={us:sp.get('utm_source')||'',um:sp.get('utm_medium')||'',uc:sp.get('utm_campaign')||'',rf:rf};
-    sessionStorage.setItem('uv_src',JSON.stringify(uvSrc));
+    uvSrc={us:sp.get('utm_source')||'',um:sp.get('utm_medium')||'',uc:sp.get('utm_campaign')||sp.get('utm_content')||'',rf:rf};
+    if(uvSrc.us||uvSrc.um||uvSrc.uc||uvSrc.rf)sessionStorage.setItem('uv_src',JSON.stringify(uvSrc));
   }
 }catch(e){uvSrc={us:'',um:'',uc:'',rf:''};}
 function trackHit(t, v, q, extra) {
