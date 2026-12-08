@@ -2047,6 +2047,7 @@ document.addEventListener('timeupdate', function (e) {
     if (el.dataset && el.dataset.fanzaOpen) return 'g|'+el.dataset.fanzaOpen;
     return '';
   }
+  function btnAttrs(){ var h=location.hash||'', tg='', pg='top'; var m=h.match(/tag=([^&]+)/); if(m){tg=decodeURIComponent(m[1]);pg='tag';} else if(h.indexOf('creator=')>=0) pg='creator'; else if(document.getElementById('detail-watch')) pg='detail'; var src={}; try{src=JSON.parse(sessionStorage.getItem('uv_src')||'{}');}catch(e){} return {tg:tg, pg:pg, us:src.us||'', um:src.um||'', uc:src.uc||'', rf:src.rf||''}; }
   var io = new IntersectionObserver(function(entries){
     entries.forEach(function(en){
       var el = en.target, k = keyOf(el);
@@ -2055,8 +2056,8 @@ document.addEventListener('timeupdate', function (e) {
         if (!timers.has(el)) timers.set(el, setTimeout(function(){
           if (sent[k]) return; sent[k]=1;
           if (el.id === 'detail-watch') trackHit('btnview', el.dataset.vid, 0, {d:'myfans'});
-          else if (el.classList.contains('mini-card')) trackHit('btnview', el.dataset.sourceVideoId||'', 0, {d:'fanza', sv:el.dataset.sourceVideoId||'', fp:el.dataset.fanzaProductId||''});
-          else trackHit('btnview', '', 0, {d:'fanza', sv:'', fp:el.dataset.fanzaOpen});
+          else if (el.classList.contains('mini-card')) trackHit('btnview', el.dataset.sourceVideoId||'', 0, Object.assign({d:'fanza', sv:el.dataset.sourceVideoId||'', fp:el.dataset.fanzaProductId||''}, btnAttrs()));
+          else trackHit('btnview', '', 0, Object.assign({d:'fanza', sv:'', fp:el.dataset.fanzaOpen}, btnAttrs()));
         }, 1000));
       } else if (timers.has(el)) { clearTimeout(timers.get(el)); timers.delete(el); }
     });
