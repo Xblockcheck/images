@@ -10,13 +10,13 @@ $out = array('day' => $day, 'pv' => 0, 'visitors' => 0, 'plays' => 0, 'clicks' =
              'top_searches' => array(), 'zero_searches' => array(),
              'prog' => array('25' => 0, '50' => 0, '75' => 0, '90' => 0),
              'referrers' => array(), 'routes' => array(), 'kaiyu_by_source' => array(), 'clicks_by_linktype' => array(), 'fanza_by' => array(), 'ctr_by' => array(), 'prog_by' => array(), 'fanza_btn_by' => array(), 'clicks_by_source' => array());
-function srcLabel($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky'){if($um==='weekly')return 'Bluesky週間';if($um==='profile')return 'Blueskyプロフィール';return 'Bluesky通常';}if($us==='x'){if($um==='weekly')return 'X週間';if($um==='profile')return 'Xプロフィール';if($um==='pin')return 'X固定';return 'X通常';}if($rf==='google')return 'Google';if($rf==='x')return 'Xその他';if($rf==='bluesky')return 'Blueskyその他';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
+function srcLabel($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky'){if($um==='weekly')return 'Bluesky週間';if($um==='profile')return 'Blueskyプロフィール';return 'Bluesky通常';}if($us==='x'){if($um==='weekly')return 'X週間';if($um==='profile')return 'Xプロフィール';if($um==='pin')return 'X固定';if(strpos($um,'promo_')===0&&$um!=='promo_bsky')return 'X枠:'.substr($um,6);return 'X通常';}if($rf==='google')return 'Google';if($rf==='x')return 'Xその他';if($rf==='bluesky')return 'Blueskyその他';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
 if (is_file($file)) {
     $users = array(); $plays = array(); $lpvBy = array(); $lpvMed = array(); $lpvSrc = array(); $lpvCon = array(); $refs = array(); $routes = array(); $faved = array(); $wanted = array(); $clicksBy = array(); $fanzaBy = array(); $viewU=array(); $clickU=array(); $fanzaU=array(); $srcClick=array(); $btnU=array(); $fbtnU=array(); $gbtnU=array(); $fclickK=array(); $progU=array(); $fattr=array(); $searches = array(); $zeroS = array();
     $uidPv = array(); $uidSrc = array();
     $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $ln) {
-        $e = json_decode($ln, true);
+        $e = json_decode($ln, true); if($e && isset($e['um']) && $e['um']==='promo_test' && isset($e['ucmp']) && $e['ucmp']==='test') continue; if($e && !empty($e['eid']) && isset($e['t']) && ($e['t']==='click'||$e['t']==='fanzaclick')){ if(isset($GLOBALS['seenEid'][$e['eid']])) continue; $GLOBALS['seenEid'][$e['eid']]=1; }
         if (!$e || !isset($e['t'])) continue;
         if ($e['t'] === 'pv') {
             $out['pv']++;
