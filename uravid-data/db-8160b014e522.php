@@ -302,7 +302,7 @@ function ctrTop($map) {
     usort($rows, function ($x, $y) { return $y['viewers'] - $x['viewers']; });
     return array_slice($rows, 0, 20);
 }
-function srcLabelD($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky'){if($um==='weekly')return 'Bluesky週間';if($um==='profile')return 'Blueskyプロフィール';return 'Bluesky通常';}if($us==='x'){if($um==='weekly')return 'X週間';if($um==='profile')return 'Xプロフィール';if($um==='pin')return 'X固定';return 'X通常';}if($rf==='google')return 'Google';if($rf==='x')return 'Xその他';if($rf==='bluesky')return 'Blueskyその他';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
+function srcLabelD($e){$us=isset($e['us'])?$e['us']:'';$um=isset($e['um'])?$e['um']:'';$rf=isset($e['rf'])?$e['rf']:'';if($us==='bluesky'||$us==='bsky'||$um==='promo_bsky'){if($um==='weekly')return 'Bluesky週間';if($um==='profile')return 'Blueskyプロフィール';return 'Bluesky通常';}if($us==='x'){if($um==='weekly')return 'X週間';if($um==='profile')return 'Xプロフィール';if($um==='pin')return 'X固定';if(strpos($um,'promo_')===0&&$um!=='promo_bsky')return 'X枠:'.substr($um,6);return 'X通常';}if($rf==='google')return 'Google';if($rf==='x')return 'Xその他';if($rf==='bluesky')return 'Blueskyその他';if($us!==''||$um!=='')return $us.'/'.$um;if($rf!=='')return $rf;return '不明（UTMなし・リファラなし）';}
 function dayAgg($logDir, $day) {
     $a = array('pv' => 0, 'plays' => 0, 'clicks' => 0, 'favs' => 0, 'wants' => 0, 'lpv' => 0, 'users' => array(),
                'fanza_clicks' => 0, 'fanza_btn_views' => 0, 'reel_opens' => 0, 'age_shows' => 0, 'age_passes' => 0,
@@ -314,7 +314,7 @@ function dayAgg($logDir, $day) {
     $f = $logDir . '/hits-' . $day . '.log';
     if (!is_file($f)) return $a;
     foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $ln) {
-        $e = json_decode($ln, true);
+        $e = json_decode($ln, true); if($e && isset($e['um']) && $e['um']==='promo_test' && isset($e['ucmp']) && $e['ucmp']==='test') continue; if($e && !empty($e['eid']) && isset($e['t']) && ($e['t']==='click'||$e['t']==='fanzaclick')){ if(isset($GLOBALS['seenEid'][$e['eid']])) continue; $GLOBALS['seenEid'][$e['eid']]=1; }
         if (!$e || !isset($e['t'])) continue;
         switch ($e['t']) {
             case 'pv':
@@ -474,7 +474,7 @@ $repFile = $logDir . '/reports.log';
 $reps = array();
 if (is_file($repFile)) {
     foreach (file($repFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $ln) {
-        $e = json_decode($ln, true);
+        $e = json_decode($ln, true); if($e && isset($e['um']) && $e['um']==='promo_test' && isset($e['ucmp']) && $e['ucmp']==='test') continue; if($e && !empty($e['eid']) && isset($e['t']) && ($e['t']==='click'||$e['t']==='fanzaclick')){ if(isset($GLOBALS['seenEid'][$e['eid']])) continue; $GLOBALS['seenEid'][$e['eid']]=1; }
         if ($e && isset($e['v'])) $reps[] = $e;
     }
 }
@@ -630,6 +630,31 @@ details summary{cursor:pointer;color:#a1a1aa;font-size:13px;margin-top:8px}
 .ctrtable .num{width:12%}
 .ctrtable th:last-child,.ctrtable td:last-child{width:52px;min-width:52px;text-align:center}
 .dmmbanner{border:1px solid #065f46;background:#052e22;color:#a7f3d0;border-radius:10px;padding:10px 12px;margin:10px 0 2px;font-size:14px}
+/* UI simplify 2026-12-08 */
+body{max-width:1100px;margin:0 auto}
+table{display:block;overflow-x:auto;white-space:nowrap}
+.card{border-radius:14px}
+@media(max-width:640px){body{padding:0 8px 84px;font-size:13px}h2{font-size:15px}th,td{padding:6px 4px}}
+td:first-child{white-space:normal;word-break:break-all;max-width:180px}
+/* UI optimize 2026-12-08 */
+h2{margin:22px 0 8px;font-size:16px}
+.card,section{margin-bottom:16px}
+@media(max-width:640px){
+ body{font-size:14px;line-height:1.5}
+ th,td{padding:8px 6px}
+ /* hide secondary columns on mobile: keep first 5 */
+ table th:nth-child(n+6),table td:nth-child(n+6){display:none}
+}
+body{font-size:12px}h2{font-size:13px}th,td{font-size:11px;padding:4px 3px}.logo{font-size:15px}
+body{font-size:12px!important}
+th,td{font-size:11px!important;line-height:1.35!important;padding:4px 3px!important}
+td:first-child{white-space:nowrap!important;max-width:none!important}
+h2{font-size:13px!important}
+button{font-size:11px!important;padding:6px 8px!important}
+html,body{width:100%;overflow-x:hidden}
+*{max-width:100%}
+table{width:100%!important}
+table{display:table!important;overflow:visible!important;white-space:normal!important;table-layout:fixed;width:100%!important}td,th{word-break:break-all}
 </style></head><body>
 <header>
 <div class="hrow"><span class="logo">uravid.</span><a class="btn grad" href="?tab=<?php echo he($tab); ?>&r=<?php echo time(); ?>" style="text-decoration:none">更新</a><span class="small"><?php echo he(gmdate('m/d H:i', $nowTs)); ?> 更新<?php if ($unseenReps > 0) echo '<span class="badge">' . $unseenReps . '</span>'; ?></span></div>
@@ -649,7 +674,7 @@ details summary{cursor:pointer;color:#a1a1aa;font-size:13px;margin-top:8px}
 <?php echo actform('standby', array('mode' => 'on'), $tab, 'パネル作業スタンバイ（30分）', 'btn'); ?>
 <span class="small">オンの間は付け替え処理が優先・増量されます</span>
 <?php } ?>
-<?php $bfOn = false; foreach (array('30', '100', '200') as $bfn) { $bf = isset($reqMap['bsky_follow:' . $bfn]) ? $reqMap['bsky_follow:' . $bfn] : null; if ($bf && ($bf['status'] === 'pending' || $bf['status'] === 'doing')) $bfOn = true; } if ($bfOn) echo '<span class="reqdone">Blueskyフォロー実行中</span>'; else { echo '<span class="small">Blueskyフォロー:</span> '; foreach (array('30', '100', '200') as $bfn) echo actform('request', array('type' => 'bsky_follow', 'target' => $bfn), $tab, $bfn . '人', 'btn grad') . ' '; } ?>
+<?php $bfOn = false; foreach (array('100', '200', '400') as $bfn) { $bf = isset($reqMap['bsky_follow:' . $bfn]) ? $reqMap['bsky_follow:' . $bfn] : null; if ($bf && ($bf['status'] === 'pending' || $bf['status'] === 'doing')) $bfOn = true; } if ($bfOn) echo '<span class="reqdone">Blueskyフォロー実行中</span>'; else { echo '<span class="small">Blueskyフォロー:</span> '; foreach (array('100', '200', '400') as $bfn) echo actform('request', array('type' => 'bsky_follow', 'target' => $bfn), $tab, $bfn . '人', 'btn grad') . ' '; } ?>
 </div>
 </header>
 <?php
@@ -680,9 +705,6 @@ $opsStale = !$opsUpdatedTs || (time() - $opsUpdatedTs) > 3 * 3600;
 <?php } ?>
 <?php if ($credDays !== null && $credDays < 7) { ?><div class="opswarnrow">twitterapi.io の残量が約<?php echo (int)round($credDays); ?>日分です。補充は twitterapi.io の支払いページから行ってください</div><?php } ?>
 </div>
-<?php if (isset($ops['dmm']['status']) && (strpos((string)$ops['dmm']['status'], '通過') !== false || strpos((string)$ops['dmm']['status'], '承認') !== false)) { ?>
-<div class="dmmbanner"><b>DMMアフィリエイトの審査に通過しました</b><?php if (!empty($ops['dmm']['checked_at'])) echo '（確認: ' . he(gmdate('m/d H:i', strtotime((string)$ops['dmm']['checked_at']) + 9 * 3600)) . '）'; ?>。次の手順（区分確認・口座登録・API取得）はチャットで案内します</div>
-<?php } ?>
 <?php if ($authMsg) echo '<p class="msg">' . he($authMsg) . '</p>'; ?>
 <?php if (isset($_GET['done'])) echo '<p class="msg">' . ($_GET['done'] === '1' ? '完了しました' : '送信に失敗しました。もう一度お試しください') . '</p>'; ?>
 <?php if ($authError) echo '<p class="err">' . he($authError) . '</p>'; ?>
