@@ -56,6 +56,14 @@ Options -Indexes
 <IfModule mod_rewrite.c>
   RewriteEngine On
   # X宣伝 → 動画ページ
+  RewriteRule ^x/d/(v[0-9]+)/(regular|boost|manual|repromo)$ /v/$1.html?utm_source=x&utm_medium=promo_discovery&utm_campaign=$2&utm_content=$1 [R=302,L]
+  RewriteRule ^x/d/(v[0-9]+)$ /v/$1.html?utm_source=x&utm_medium=promo_discovery&utm_campaign=regular&utm_content=$1 [R=302,L]
+  RewriteRule ^x/g/(v[0-9]+)/(regular|boost|manual|repromo)$ /v/$1.html?utm_source=x&utm_medium=promo_genre&utm_campaign=$2&utm_content=$1 [R=302,L]
+  RewriteRule ^x/g/(v[0-9]+)$ /v/$1.html?utm_source=x&utm_medium=promo_genre&utm_campaign=regular&utm_content=$1 [R=302,L]
+  RewriteRule ^x/p/(v[0-9]+)/(regular|boost|manual|repromo)$ /v/$1.html?utm_source=x&utm_medium=promo_popular&utm_campaign=$2&utm_content=$1 [R=302,L]
+  RewriteRule ^x/p/(v[0-9]+)$ /v/$1.html?utm_source=x&utm_medium=promo_popular&utm_campaign=regular&utm_content=$1 [R=302,L]
+  RewriteRule ^x/n/(v[0-9]+)/(regular|boost|manual|repromo)$ /v/$1.html?utm_source=x&utm_medium=promo_night&utm_campaign=$2&utm_content=$1 [R=302,L]
+  RewriteRule ^x/n/(v[0-9]+)$ /v/$1.html?utm_source=x&utm_medium=promo_night&utm_campaign=regular&utm_content=$1 [R=302,L]
   RewriteRule ^x/(v[0-9]+)$ /v/$1.html?utm_source=x&utm_medium=promo&utm_content=$1 [R=302,L]
   # X宣伝 → クリエイターページ
   RewriteRule ^x/c-([A-Za-z0-9_-]+)$ /c/$1.html?utm_source=x&utm_medium=promo&utm_content=creator_$1 [R=302,L]
