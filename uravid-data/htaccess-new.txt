@@ -1,0 +1,81 @@
+# uravid .htaccess (security + performance)
+
+# HTTPSへ統一
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# ディレクトリ一覧を無効化
+Options -Indexes
+
+# セキュリティヘッダー
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "DENY"
+  Header set Referrer-Policy "no-referrer"
+  Header set Strict-Transport-Security "max-age=31536000"
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header set Content-Security-Policy "default-src 'self'; img-src 'self' https://pbs.twimg.com data: blob:; media-src 'self' https://video.twimg.com https://video.bsky.app blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://video.bsky.app https://video.twimg.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; frame-src https://www.dmm.co.jp https://video.dmm.co.jp; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+</IfModule>
+
+# ログ・バックアップ類への直接アクセスを拒否
+<FilesMatch "\.(log|bak|sql|md)$">
+  Require all denied
+</FilesMatch>
+
+# 圧縮（テキスト系）
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json text/plain image/svg+xml
+</IfModule>
+
+# ブラウザキャッシュ（静的ファイルは長く、データJSONは都度確認）
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 30 days"
+  ExpiresByType application/javascript "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/x-icon "access plus 30 days"
+</IfModule>
+<FilesMatch "\.json$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</FilesMatch>
+<FilesMatch "^(videos|creators)\.json$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=60"
+  </IfModule>
+</FilesMatch>
+
+# 短縮URL（宣伝ポスト用・状態なしリダイレクト。転送先でUTMを付け、stats の lpv_source/medium/content 計測を維持する）
+# 形式: /x/... = X宣伝、/b/... = Bluesky（ミラー・専用枠）
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # X宣伝 → 動画ページ
+  RewriteRule ^x/(v[0-9]+)$ /v/$1.html?utm_source=x&utm_medium=promo&utm_content=$1 [R=302,L]
+  # X宣伝 → クリエイターページ
+  RewriteRule ^x/c-([A-Za-z0-9_-]+)$ /c/$1.html?utm_source=x&utm_medium=promo&utm_content=creator_$1 [R=302,L]
+  # X宣伝 → 週間ランキング
+  RewriteRule ^x/ranking$ /ranking/weekly.html?utm_source=x&utm_medium=promo&utm_content=ranking_weekly [R=302,L]
+  # Blueskyミラー → 動画ページ
+  RewriteRule ^b/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo&utm_content=$1 [R=302,L]
+  # Blueskyミラー → クリエイターページ
+  RewriteRule ^b/c-([A-Za-z0-9_-]+)$ /c/$1.html?utm_source=bluesky&utm_medium=promo&utm_content=creator_$1 [R=302,L]
+  # Blueskyミラー → 週間ランキング
+  RewriteRule ^b/ranking$ /ranking/weekly.html?utm_source=bluesky&utm_medium=promo&utm_content=ranking_weekly [R=302,L]
+  # Bluesky専用枠（ラウンド11タイプ比較）: p=popular / n=new_arrival / s=site_intro
+  RewriteRule ^b/p/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo_bsky&utm_campaign=round11&utm_content=popular [R=302,L]
+  RewriteRule ^b/n/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo_bsky&utm_campaign=round11&utm_content=new_arrival [R=302,L]
+  RewriteRule ^b/s/(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=promo_bsky&utm_campaign=round11&utm_content=site_intro [R=302,L]
+  # 週間Top3（weekly_top3.py）: w-<動画ID> = weekly区分の動画リンク、wr = 週間ランキング
+  RewriteRule ^x/w-(v[0-9]+)$ /v/$1.html?utm_source=x&utm_medium=weekly&utm_content=$1 [R=302,L]
+  RewriteRule ^b/w-(v[0-9]+)$ /v/$1.html?utm_source=bluesky&utm_medium=weekly&utm_content=$1 [R=302,L]
+  RewriteRule ^x/wr$ /ranking/weekly.html [R=302,L]
+  RewriteRule ^b/wr$ /ranking/weekly.html?utm_source=bluesky&utm_medium=weekly [R=302,L]
+  # wr2 = ランキングページの og:image を表彰台画像に差し替えた後の新規エイリアス（Xのカードキャッシュ回避用、2026-12-04追加）
+  RewriteRule ^x/wr2$ /ranking/weekly.html?utm_source=x&utm_medium=weekly&utm_campaign=weekly_top3 [R=302,L]
+</IfModule>
