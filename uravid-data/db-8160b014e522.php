@@ -114,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['api']) && $authed) {
         $type = (string)$_POST['type'];
         if (!in_array($type, array('link', 'link_bulk', 'zero', 'report', 'retry', 'bsky_follow', 'follow400'), true)) { echo json_encode(array('ok' => false)); exit; }
         $target = mb_substr(trim((string)$_POST['target']), 0, 100);
-        if ($type === 'follow400' && !in_array($target, array('uravid.bsky.social', 'uravidcom97.bsky.social', 'uravid07.bsky.social'), true)) { echo json_encode(array('ok' => false)); exit; }
+        if ($type === 'follow400' && $target !== 'all') { echo json_encode(array('ok' => false)); exit; }
         if (!isset($ad['requests'])) $ad['requests'] = array();
         foreach ($ad['requests'] as $r) {
             if ($r['type'] === $type && $r['target'] === $target && ($r['status'] === 'pending' || $r['status'] === 'doing')) { echo json_encode(array('ok' => true, 'dup' => true)); exit; }
@@ -133,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['api']) && $authed) {
         elseif ($type === 'report') { $label = '問題報告の対応（' . $target . (isset($tm[$target]) ? ' ' . mb_substr($tm[$target], 0, 30) : '') . '）'; }
         elseif ($type === 'retry') { $label = '自動ジョブの再試行: ' . $target; }
         elseif ($type === 'bsky_follow') { $label = 'Blueskyフォローを実行（' . $target . '人）'; }
-        elseif ($type === 'follow400') { $label = 'Blueskyフォロー400を実行（' . $target . '）'; }
+        elseif ($type === 'follow400') { $label = 'Blueskyフォロー400を実行（全垢）'; }
         $ad['requests'][] = array('id' => 'r' . gmdate('ymdHis', time() + 9 * 3600) . mt_rand(100, 999), 'type' => $type, 'target' => $target, 'label' => $label, 'status' => 'pending', 'note' => '', 'created' => $now, 'updated' => $now);
         jsave($DATA_FILE, $ad);
         echo json_encode(array('ok' => true)); exit;
@@ -941,7 +941,7 @@ foreach ($rows as $id => $pc) {
 <tr><td>Bluesky経由の着地（7日）</td><td class="num"><?php echo $bskyLand7; ?></td></tr>
 </table>
 <?php } ?>
-<p style="margin:6px 0"><?php $f400accts = array('uravid.bsky.social' => '本館', 'uravidcom97.bsky.social' => '別館', 'uravid07.bsky.social' => 'uravid07'); foreach ($f400accts as $f400h => $f400n) { $f400r = isset($reqMap['follow400:' . $f400h]) ? $reqMap['follow400:' . $f400h] : null; if ($f400r && ($f400r['status'] === 'pending' || $f400r['status'] === 'doing')) echo '<span class="reqdone">フォロー400（' . he($f400n) . '）依頼中</span> '; else echo actform('request', array('type' => 'follow400', 'target' => $f400h), 'traffic', 'フォロー400（' . $f400n . '）', 'btn grad') . ' '; } ?><br><span class="small">押すと依頼が作成され、10分間隔の処理ジョブが順に実行します（400人で約25分）</span></p>
+<p style="margin:6px 0"><?php $f400r = isset($reqMap['follow400:all']) ? $reqMap['follow400:all'] : null; if ($f400r && ($f400r['status'] === 'pending' || $f400r['status'] === 'doing')) echo '<span class="reqdone">フォロー400（全垢）依頼中</span>'; else echo actform('request', array('type' => 'follow400', 'target' => 'all'), 'traffic', 'フォロー400（全垢）', 'btn grad'); ?><br><span class="small">本館・別館・uravid07の3垢が同時に400フォローします（約25分）</span></p>
 <h2>宣伝の着地（直近7日・UTM別）</h2>
 <table><tr><th>媒体（utm_medium）</th><th class="num">着地</th></tr>
 <?php $medLabels = array('pin' => '固定ポスト X', 'promo' => '宣伝ポスト', 'weekly' => '週間ポスト', 'promo_bsky' => '宣伝ポスト Bluesky', 'profile' => 'プロフィール', 'social' => 'SNS投稿', 'verifytest' => 'テスト'); $rr = $week['lpvMed']; arsort($rr); foreach (array_slice($rr, 0, 12, true) as $h => $n) { echo '<tr><td>' . he(isset($medLabels[$h]) ? $medLabels[$h] : $h) . '</td><td class="num">' . $n . '</td></tr>'; } if (!$rr) echo '<tr><td colspan="2" class="small">データなし</td></tr>'; ?>
