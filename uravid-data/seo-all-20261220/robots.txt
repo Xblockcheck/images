@@ -1,0 +1,32 @@
+User-agent: Googlebot
+Disallow: /feed/
+Allow: /
+
+User-agent: Bingbot
+Disallow: /feed/
+Allow: /
+
+User-agent: DuckDuckBot
+Disallow: /feed/
+Allow: /
+
+User-agent: YandexBot
+Disallow: /feed/
+Allow: /
+
+User-agent: Baiduspider
+Disallow: /feed/
+Allow: /
+
+User-agent: Applebot
+Disallow: /feed/
+Allow: /
+
+User-agent: Yeti
+Disallow: /feed/
+Allow: /
+
+User-agent: *
+Allow: /
+
+Sitemap: https://uravid.com/sitemap.xml
