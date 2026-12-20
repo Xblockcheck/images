@@ -1,0 +1,77 @@
+User-agent: Googlebot
+Disallow: /feed/
+Allow: /
+
+User-agent: Bingbot
+Disallow: /feed/
+Allow: /
+
+User-agent: DuckDuckBot
+Disallow: /feed/
+Allow: /
+
+User-agent: YandexBot
+Disallow: /feed/
+Allow: /
+
+User-agent: Baiduspider
+Disallow: /feed/
+Allow: /
+
+User-agent: Applebot
+Disallow: /feed/
+Allow: /
+
+User-agent: Yeti
+Disallow: /feed/
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: Bytespider
+Allow: /
+
+User-agent: Qwantbot
+Allow: /
+
+User-agent: MojeekBot
+Allow: /
+
+User-agent: SeznamBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: AhrefsBot
+Allow: /
+
+User-agent: YepBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: *
+Allow: /
+
+Sitemap: https://uravid.com/sitemap.xml
